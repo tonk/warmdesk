@@ -8,9 +8,10 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.53.1)
+## Latest release (v0.54.0)
 
-- **Dialogs stay open while you select text** — releasing the mouse outside a dialog after selecting text in a field no longer closes it.
+- **Business and private kilometres** — enter the odometer reading on 1 January and 31 December in the time-tracking Travel overview and get the total, business and private kilometres for the year.
+- **You choose what is business** — count the distance of travel projects only, or of every entry.
 
 ## Experiment
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.54.0 — 2026-12-01
+
+### Added
+- **Odometer readings and business/private kilometres in the Travel overview** — fill in the odometer reading on 1 January and on 31 December of the year, either directly on the *Travel* sub-tab or in the Overview settings. The overview then shows the total kilometres driven, the business kilometres and the private kilometres (total minus business). Without both readings it shows the business kilometres only; when the business kilometres exceed the difference between the readings you get a warning to check them. A *Use previous year's end reading* button fills in the start reading from last year. The readings are stored per year.
+- **Choose what counts as business kilometres** — a checkbox *Count the distance of all entries as business km (not only travel projects)* decides whether the business kilometres are the distance of the travel-project entries only (default) or of every entry except holidays. The choice applies to later years until you change it. The settings API (`GET`/`PUT /time-entries/overview/settings`) gained `odometer_start`, `odometer_end` and `business_km_all_entries`, and `GET /time-entries/overview/travel` gained `odometer_start`, `odometer_end`, `total_km`, `business_km`, `private_km`, `business_km_all_entries` and `suggested_odometer_start`.
+
 ## v0.53.1 — 2026-11-27
 
 ### Fixed

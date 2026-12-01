@@ -1,0 +1,31 @@
+---
+title: "v0.54.0: business and private kilometres"
+date: "2026-12-01"
+author: "Ton Kersten"
+description: "Enter the odometer readings of the year in the Travel overview and get the total, business and private kilometres."
+draft: false
+---
+:doctype: article
+:icons!:
+
+The Travel overview in time tracking can now tell you how many of the kilometres you drove were private.
+
+== Added
+
+=== Odometer readings
+
+Fill in the odometer reading on 1 January and on 31 December of the year, directly on the *Travel* sub-tab or in the Overview settings. The overview shows:
+
+* the *total* kilometres driven (end minus start),
+* the *business* kilometres, and
+* the *private* kilometres (total minus business).
+
+Without both readings only the business kilometres are shown. If the business kilometres are more than the difference between the readings, you get a warning to check them. *Use previous year's end reading* fills in this year's start reading. The readings are stored per year.
+
+=== What counts as business
+
+A checkbox decides what the business kilometres are: the distance of the entries on travel projects only (the default), or the distance of every entry except holidays. The choice also applies to later years until you change it.
+
+== Upgrade
+
+Nothing to migrate: the new columns are added automatically on the next start.

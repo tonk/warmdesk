@@ -1,6 +1,6 @@
 = WarmDesk — User Guide
-:revnumber: v0.53.1
-:revdate: 2026-11-27
+:revnumber: v0.54.0
+:revdate: 2026-12-01
 Ton Kersten <tonk@smartowl.nl>
 ifdef::backend-pdf[]
 :title-page:
@@ -1353,6 +1353,8 @@ Travel time and kilometres per month, per direction, per customer and per route.
 The kilometres include *every* entry with a distance, not only travel: kilometres booked on a work entry count too (usually under _No direction_, with the description as the route), but that entry's time, entry and day are not counted as travel.
 
 The *PDF* button (also shown on the *Travel* sub-tab) downloads this overview as a landscape PDF in the language of the interface, with all four tables; long route lists continue on the next page with the table header repeated.
+*Business and private kilometres* are shown above the tables. Enter the odometer reading of 1 January and of 31 December of the year and press *Save*: WarmDesk shows the total kilometres driven (end minus start), the business kilometres, and the private kilometres (total minus business). *Use previous year's end reading* fills in the start reading from last year. Without both readings only the business kilometres are known; if they are more than the difference between the readings, a warning asks you to check the readings. By default the business kilometres are those of entries on travel projects; tick *Count the distance of all entries as business km* to count every entry with a distance (holidays excepted), which is the total kilometres of the tables below. This choice applies to later years too; the readings are per year.
+
 The direction and the route come from the description: write travel as `<route> - Heen` and `<route> - Terug`, for example `Python - Nieuwegein - Heen`. Entries without that ending are counted as _No direction_.
 
 ==== Vacation
@@ -1368,6 +1370,7 @@ image::../screenshots/32-time-overview-settings.png[The Overview settings: hours
 
 * *Hours per week* and *Vacation hours per year* apply to the chosen year and to later years until you set them again.
 * *Carry-over from previous years* applies to the chosen year only.
+* *Odometer on 1 January* and *on 31 December* (kilometres) apply to the chosen year only. The checkbox *Count the distance of all entries as business km* applies to the chosen year and later years.
 * *Project categories* chooses which of your projects count as sick leave, vacation or travel. *Back to guessing by project name* removes your choice.
 
 [[time-tracking-only-projects-and-customers]]
