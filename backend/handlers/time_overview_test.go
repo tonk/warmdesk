@@ -324,6 +324,38 @@ func TestOverviewTravel(t *testing.T) {
 	require.Equal(t, "Python - Plaats", o.ByRoute[0].Route)
 	require.Equal(t, 2, o.ByRoute[0].Entries)
 	require.Equal(t, 190.0, o.ByRoute[0].Distance)
+
+	// Odometer: without readings only the business km are known.
+	require.Nil(t, o.PrivateKm)
+	require.Equal(t, 190.0, o.BusinessKm)
+
+	var s OverviewSettings
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"odometer_start":10000,"odometer_end":10500}`, &s))
+	require.Equal(t, 10000.0, *s.OdometerStart)
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2026", &o))
+	require.Equal(t, 500.0, *o.TotalKm)
+	require.Equal(t, 190.0, o.BusinessKm)
+	require.Equal(t, 310.0, *o.PrivateKm)
+
+	// Counting every entry's distance: the non-travel entry gets one too.
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.teach.ID, Date: day("2026-04-01"), Minutes: 60, Distance: fp(40)})
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"business_km_all_entries":true}`, &s))
+	require.True(t, s.BusinessKmAllEntries)
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2026", &o))
+	require.Equal(t, 242.5, o.BusinessKm)
+	require.Equal(t, 257.5, *o.PrivateKm)
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"business_km_all_entries":false}`, &s))
+
+	// Next year suggests this year's end reading as its start.
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2027", &o))
+	require.Equal(t, 10500.0, *o.SuggestedOdometerStart)
+
+	// A partial save leaves the readings alone; null clears; negatives are refused.
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"carry_over_hours":5}`, &s))
+	require.Equal(t, 10500.0, *s.OdometerEnd)
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"odometer_end":null}`, &s))
+	require.Nil(t, s.OdometerEnd)
+	require.Equal(t, http.StatusBadRequest, f.put(t, `{"year":2026,"odometer_start":-1}`, &s))
 }
 
 // The checks flag overlaps, mismatching times, travel without distance,

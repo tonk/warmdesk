@@ -15,6 +15,18 @@
         <label for="ovs-carry">{{ $t('timeOverview.carry_over_label', { year }) }}</label>
         <input id="ovs-carry" v-model="form.carry_over_hours" class="ov-input" type="number" min="-2000" max="2000" step="0.25" />
       </div>
+      <div class="ov-field">
+        <label for="ovs-odo-start">{{ $t('timeOverview.odometer_start_label', { year }) }}</label>
+        <input id="ovs-odo-start" v-model="form.odometer_start" class="ov-input" type="number" min="0" step="0.1" />
+      </div>
+      <div class="ov-field">
+        <label for="ovs-odo-end">{{ $t('timeOverview.odometer_end_label', { year }) }}</label>
+        <input id="ovs-odo-end" v-model="form.odometer_end" class="ov-input" type="number" min="0" step="0.1" />
+      </div>
+      <div class="ov-field ov-check">
+        <input id="ovs-odo-all" v-model="form.business_km_all_entries" type="checkbox" />
+        <label for="ovs-odo-all">{{ $t('timeOverview.odometer_all_entries') }}</label>
+      </div>
 
       <fieldset class="ovs-cats">
         <legend>{{ $t('timeOverview.categories') }}</legend>
@@ -56,7 +68,7 @@ const saving = ref(false)
 const error = ref('')
 const autoCategories = ref(false)
 const projects = ref([])
-const form = reactive({ hours_per_week: 40, vacation_hours: 0, carry_over_hours: '', categories: { sick: [], vacation: [], travel: [] } })
+const form = reactive({ hours_per_week: 40, vacation_hours: 0, carry_over_hours: '', odometer_start: '', odometer_end: '', business_km_all_entries: false, categories: { sick: [], vacation: [], travel: [] } })
 
 const params = () => ({ year: props.year, ...(props.userId ? { user_id: props.userId } : {}) })
 
@@ -69,6 +81,9 @@ onMounted(async () => {
     form.hours_per_week = s.hours_per_week
     form.vacation_hours = s.vacation_hours
     form.carry_over_hours = s.carry_over_hours
+    form.odometer_start = s.odometer_start ?? ''
+    form.odometer_end = s.odometer_end ?? ''
+    form.business_km_all_entries = !!s.business_km_all_entries
     for (const c of cats) form.categories[c] = [...(s.categories?.[c] || [])]
     autoCategories.value = !!s.auto_categories
     const list = [...(targets.projects || [])]
@@ -101,6 +116,9 @@ async function save() {
       hours_per_week: num(form.hours_per_week),
       vacation_hours: num(form.vacation_hours),
       carry_over_hours: num(form.carry_over_hours),
+      odometer_start: num(form.odometer_start),
+      odometer_end: num(form.odometer_end),
+      business_km_all_entries: form.business_km_all_entries,
       categories: Object.fromEntries(cats.map(c => [c, form.categories[c]]).filter(([, ids]) => ids.length)),
     }
     await timeEntriesApi.setOverviewSettings(body, props.userId ? { user_id: props.userId } : undefined)

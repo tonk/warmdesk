@@ -32,7 +32,7 @@
       <template v-else-if="data">
         <NormPanel v-if="sub === 'norm'" :data="data" />
         <ChecksPanel v-else-if="sub === 'checks'" :key="year" :data="data" />
-        <TravelPanel v-else-if="sub === 'travel'" :data="data" />
+        <TravelPanel v-else-if="sub === 'travel'" :data="data" :saving="saving" @save-odometer="saveOdometer" />
         <VacationPanel
           v-else-if="sub === 'vacation'" :data="data" :saving="saving"
           @save-carry-over="saveCarryOver" @open-settings="settingsOpen = true"
@@ -119,13 +119,21 @@ async function exportPdf() {
   }
 }
 
-async function saveCarryOver(hours) {
+function saveCarryOver(hours) {
+  return saveSettings({ carry_over_hours: hours })
+}
+
+function saveOdometer(readings) {
+  return saveSettings(readings)
+}
+
+async function saveSettings(partial) {
   saving.value = true
   try {
-    // Only the carry-over is sent: keys that are left out are not touched, so the
+    // Only the given keys are sent: keys that are left out are not touched, so the
     // year's hours per week and vacation stay inherited.
     await timeEntriesApi.setOverviewSettings(
-      { year: year.value, carry_over_hours: hours },
+      { year: year.value, ...partial },
       props.userId ? { user_id: props.userId } : undefined,
     )
     ui.success(t('timeOverview.settings_saved'))

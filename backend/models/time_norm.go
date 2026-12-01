@@ -17,9 +17,19 @@ type TimeNormYear struct {
 	VacationHours *float64 `json:"vacation_hours"`
 	// CarryOverHours is the unused vacation from previous years, in hours,
 	// as entered by the user for this year.
-	CarryOverHours *float64  `json:"carry_over_hours"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	CarryOverHours *float64 `json:"carry_over_hours"`
+	// OdometerStart / OdometerEnd are the car's odometer readings (km) on
+	// 1 January and 31 December of this year; the difference minus the
+	// business kilometres booked is the private distance. Per year, never
+	// inherited.
+	// BusinessKmAllEntries: count the distance of every entry as business km
+	// instead of only the entries of travel projects. Inherited from the
+	// nearest earlier year like HoursPerWeek.
+	BusinessKmAllEntries *bool     `json:"business_km_all_entries"`
+	OdometerStart        *float64  `json:"odometer_start"`
+	OdometerEnd          *float64  `json:"odometer_end"`
+	CreatedAt            time.Time `json:"created_at"`
+	UpdatedAt            time.Time `json:"updated_at"`
 }
 
 // TimeCategoryProject maps a project to the overview category it counts as for

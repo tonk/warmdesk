@@ -96,7 +96,11 @@ type normSettings struct {
 	HoursPerWeek   float64
 	VacationHours  float64
 	CarryOverHours float64
-	HasRow         bool
+	OdometerStart  *float64
+	OdometerEnd    *float64
+	// BusinessKmAll: every entry's distance is business km (default: travel projects only).
+	BusinessKmAll bool
+	HasRow        bool
 }
 
 func (s normSettings) normMinutesPerDay() int {
@@ -124,16 +128,20 @@ func loadNormSettings(userID uint, year int) normSettings {
 	cfg := normSettings{Year: year, HoursPerWeek: defaultHoursPerWeek}
 	var rows []models.TimeNormYear
 	database.DB.Where("user_id = ? AND year <= ?", userID, year).Order("year desc").Find(&rows)
-	gotHours, gotVac := false, false
+	gotHours, gotVac, gotKm := false, false, false
 	for _, r := range rows {
 		if r.Year == year {
 			cfg.HasRow = true
 			if r.CarryOverHours != nil {
 				cfg.CarryOverHours = *r.CarryOverHours
 			}
+			cfg.OdometerStart, cfg.OdometerEnd = r.OdometerStart, r.OdometerEnd
 		}
 		if !gotHours && r.HoursPerWeek != nil {
 			cfg.HoursPerWeek, gotHours = *r.HoursPerWeek, true
+		}
+		if !gotKm && r.BusinessKmAllEntries != nil {
+			cfg.BusinessKmAll, gotKm = *r.BusinessKmAllEntries, true
 		}
 		if !gotVac && r.VacationHours != nil {
 			cfg.VacationHours, gotVac = *r.VacationHours, true
@@ -478,6 +486,19 @@ type TravelOverview struct {
 	WithoutDistance    int                 `json:"entries_without_distance"`
 	TotalDays          int                 `json:"total_days"`
 	TravelProjectCount int                 `json:"travel_project_count"`
+
+	// Odometer: readings on 1 Jan / 31 Dec (nil when not entered). Business
+	// km = the distance booked on travel entries (Total.Distance); private km
+	// = odometer difference minus business km, only when both readings exist.
+	OdometerStart *float64 `json:"odometer_start"`
+	OdometerEnd   *float64 `json:"odometer_end"`
+	TotalKm       *float64 `json:"total_km"`
+	BusinessKm    float64  `json:"business_km"`
+	// BusinessKmAllEntries echoes the setting that decides what business km counts.
+	BusinessKmAllEntries bool     `json:"business_km_all_entries"`
+	PrivateKm            *float64 `json:"private_km"`
+	// SuggestedOdometerStart is the previous year's end reading, if any.
+	SuggestedOdometerStart *float64 `json:"suggested_odometer_start"`
 }
 
 func buildTravelOverview(sc *overviewScope) TravelOverview {
@@ -547,6 +568,28 @@ func buildTravelOverview(sc *overviewScope) TravelOverview {
 	}
 	out.Months = months
 	out.TotalDays = out.Total.Days
+	out.OdometerStart, out.OdometerEnd = sc.Cfg.OdometerStart, sc.Cfg.OdometerEnd
+	// Business km: the table's total covers every entry's distance; unless the
+	// user opted into that, only the entries of travel projects count.
+	out.BusinessKmAllEntries = sc.Cfg.BusinessKmAll
+	if sc.Cfg.BusinessKmAll {
+		out.BusinessKm = out.Total.Distance
+	} else {
+		for _, e := range sc.Entries {
+			if sc.category(e) == overviewCatTravel && e.Distance != nil {
+				out.BusinessKm += *e.Distance
+			}
+		}
+	}
+	if sc.Cfg.OdometerStart != nil && sc.Cfg.OdometerEnd != nil {
+		total := *sc.Cfg.OdometerEnd - *sc.Cfg.OdometerStart
+		private := total - out.BusinessKm
+		out.TotalKm, out.PrivateKm = &total, &private
+	}
+	var prev models.TimeNormYear
+	if err := database.DB.Where("user_id = ? AND year = ?", sc.UserID, sc.Year-1).First(&prev).Error; err == nil {
+		out.SuggestedOdometerStart = prev.OdometerEnd
+	}
 	out.TravelProjectCount = len(projects)
 	out.ByCustomer = []travelCustomerRow{}
 	for _, r := range byCust {
@@ -893,19 +936,22 @@ func GetOverviewChecks(c *gin.Context) {
 
 // OverviewSettings is the shape of GET/PUT .../overview/settings.
 type OverviewSettings struct {
-	Year           int               `json:"year"`
-	HoursPerWeek   float64           `json:"hours_per_week"`
-	VacationHours  float64           `json:"vacation_hours"`
-	CarryOverHours float64           `json:"carry_over_hours"`
-	HasRow         bool              `json:"has_row"`
-	AutoCategories bool              `json:"auto_categories"`
-	Categories     map[string][]uint `json:"categories"`
+	Year                 int               `json:"year"`
+	HoursPerWeek         float64           `json:"hours_per_week"`
+	VacationHours        float64           `json:"vacation_hours"`
+	CarryOverHours       float64           `json:"carry_over_hours"`
+	OdometerStart        *float64          `json:"odometer_start"`
+	OdometerEnd          *float64          `json:"odometer_end"`
+	BusinessKmAllEntries bool              `json:"business_km_all_entries"`
+	HasRow               bool              `json:"has_row"`
+	AutoCategories       bool              `json:"auto_categories"`
+	Categories           map[string][]uint `json:"categories"`
 }
 
 func buildOverviewSettings(sc *overviewScope) OverviewSettings {
 	s := OverviewSettings{
 		Year: sc.Year, HoursPerWeek: sc.Cfg.HoursPerWeek, VacationHours: sc.Cfg.VacationHours,
-		CarryOverHours: sc.Cfg.CarryOverHours, HasRow: sc.Cfg.HasRow, AutoCategories: sc.auto,
+		CarryOverHours: sc.Cfg.CarryOverHours, OdometerStart: sc.Cfg.OdometerStart, OdometerEnd: sc.Cfg.OdometerEnd, BusinessKmAllEntries: sc.Cfg.BusinessKmAll, HasRow: sc.Cfg.HasRow, AutoCategories: sc.auto,
 		Categories: map[string][]uint{overviewCatSick: {}, overviewCatVacation: {}, overviewCatTravel: {}},
 	}
 	if sc.auto {
@@ -954,6 +1000,9 @@ func UpdateOverviewSettings(c *gin.Context) {
 		HoursPerWeek   *float64          `json:"hours_per_week"`
 		VacationHours  *float64          `json:"vacation_hours"`
 		CarryOverHours *float64          `json:"carry_over_hours"`
+		OdometerStart  *float64          `json:"odometer_start"`
+		OdometerEnd    *float64          `json:"odometer_end"`
+		BusinessKmAll  *bool             `json:"business_km_all_entries"`
 		Categories     map[string][]uint `json:"categories"`
 	}
 	body, err := c.GetRawData()
@@ -980,6 +1029,12 @@ func UpdateOverviewSettings(c *gin.Context) {
 	if req.CarryOverHours != nil && (*req.CarryOverHours < -2000 || *req.CarryOverHours > 2000) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid carry_over_hours"})
 		return
+	}
+	for _, v := range []*float64{req.OdometerStart, req.OdometerEnd} {
+		if v != nil && (*v < 0 || *v > 100000000) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid odometer"})
+			return
+		}
 	}
 	target := userID
 	if s := c.Query("user_id"); s != "" && globalRole == "admin" {
@@ -1016,6 +1071,15 @@ func UpdateOverviewSettings(c *gin.Context) {
 	}
 	if has("carry_over_hours") {
 		row.CarryOverHours = req.CarryOverHours
+	}
+	if has("business_km_all_entries") {
+		row.BusinessKmAllEntries = req.BusinessKmAll
+	}
+	if has("odometer_start") {
+		row.OdometerStart = req.OdometerStart
+	}
+	if has("odometer_end") {
+		row.OdometerEnd = req.OdometerEnd
 	}
 	if err != nil {
 		err = database.DB.Create(&row).Error
