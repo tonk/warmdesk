@@ -17,11 +17,11 @@
       </div>
       <div class="ov-field">
         <label for="ovs-odo-start">{{ $t('timeOverview.odometer_start_label', { year }) }}</label>
-        <input id="ovs-odo-start" v-model="form.odometer_start" class="ov-input" type="number" min="0" step="0.1" />
+        <input id="ovs-odo-start" v-model="form.odometer_start" class="ov-input" type="number" min="0" max="100000000" step="0.1" />
       </div>
       <div class="ov-field">
         <label for="ovs-odo-end">{{ $t('timeOverview.odometer_end_label', { year }) }}</label>
-        <input id="ovs-odo-end" v-model="form.odometer_end" class="ov-input" type="number" min="0" step="0.1" />
+        <input id="ovs-odo-end" v-model="form.odometer_end" class="ov-input" type="number" min="0" max="100000000" step="0.1" />
       </div>
       <div class="ov-field ov-check">
         <input id="ovs-odo-all" v-model="form.business_km_all_entries" type="checkbox" />

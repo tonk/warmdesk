@@ -24,7 +24,7 @@ Without both readings only the business kilometres are shown. If the business ki
 
 === What counts as business
 
-A checkbox decides what the business kilometres are: the distance of the entries on travel projects only (the default), or the distance of every entry except holidays. The choice also applies to later years until you change it.
+A checkbox decides what the business kilometres are: the distance of the entries categorized as travel only (the default: the travel projects, unless you assigned a project to another category yourself), or the distance of every entry except holidays. The choice also applies to later years until you change it.
 
 == Upgrade
 

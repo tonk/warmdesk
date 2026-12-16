@@ -13,11 +13,11 @@
     <form class="odo-form" @submit.prevent="save">
       <div class="ov-field">
         <label for="ov-odo-start">{{ $t('timeOverview.odometer_start_label', { year: data.year }) }}</label>
-        <input id="ov-odo-start" v-model="start" class="ov-input" type="number" min="0" step="0.1" inputmode="decimal" />
+        <input id="ov-odo-start" v-model="start" class="ov-input" type="number" min="0" max="100000000" step="0.1" inputmode="decimal" />
       </div>
       <div class="ov-field">
         <label for="ov-odo-end">{{ $t('timeOverview.odometer_end_label', { year: data.year }) }}</label>
-        <input id="ov-odo-end" v-model="end" class="ov-input" type="number" min="0" step="0.1" inputmode="decimal" />
+        <input id="ov-odo-end" v-model="end" class="ov-input" type="number" min="0" max="100000000" step="0.1" inputmode="decimal" />
       </div>
       <div class="ov-field ov-check">
         <input id="ov-odo-all" v-model="allEntries" type="checkbox" />

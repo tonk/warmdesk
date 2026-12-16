@@ -11,7 +11,7 @@ collaboration, direct messaging with 1:1 and group video chat, time tracking, an
 ## Latest release (v0.54.0)
 
 - **Business and private kilometres** — enter the odometer reading on 1 January and 31 December in the time-tracking Travel overview and get the total, business and private kilometres for the year.
-- **You choose what is business** — count the distance of travel projects only, or of every entry.
+- **You choose what is business** — count the distance of the travel entries only (the travel projects, unless you recategorized a project), or of every entry.
 
 ## Experiment
 

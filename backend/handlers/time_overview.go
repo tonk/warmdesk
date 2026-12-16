@@ -488,7 +488,8 @@ type TravelOverview struct {
 	TravelProjectCount int                 `json:"travel_project_count"`
 
 	// Odometer: readings on 1 Jan / 31 Dec (nil when not entered). Business
-	// km = the distance booked on travel entries (Total.Distance); private km
+	// km is the distance booked on travel entries, or on all entries (the
+	// table's Total.Distance) when BusinessKmAllEntries is set; private km
 	// = odometer difference minus business km, only when both readings exist.
 	OdometerStart *float64 `json:"odometer_start"`
 	OdometerEnd   *float64 `json:"odometer_end"`

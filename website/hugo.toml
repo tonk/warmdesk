@@ -22,7 +22,7 @@ enableEmoji = true
   # Release highlights shown in the "What's new" strip on the homepage (2-3 bullets)
   release_highlights = [
     "**Business and private kilometres** — enter the odometer readings of 1 January and 31 December in the Travel overview and get the total, business and private kilometres.",
-    "**You choose what is business** — count the distance of travel projects only, or of every entry.",
+    "**You choose what is business** — count the distance of the travel entries only (the travel projects, unless you recategorized a project), or of every entry.",
   ]
 
 [markup]

@@ -989,4 +989,4 @@ Create an application that has all these features and requirements
 - Add a PDF export of the Travel overview
 - Keep dialogs open when a mouse press that started inside them is released over the backdrop
 - Add odometer start and end readings per year to the Travel overview and show total, business and private kilometres
-- Add a setting to count the distance of all entries as business kilometres instead of travel projects only
+- Add a setting to count the distance of all entries as business kilometres instead of the entries categorized as travel only
