@@ -1042,3 +1042,7 @@ Create an application that has all these features and requirements
 - Put the member's display name in LiveKit tokens so guests can label participants
 - Keep logged-out visitors on public pages (register, forgot/reset password, guest call) instead of redirecting them to login
 - Add a Meeting button to every conversation header that opens the LiveKit room without anyone else online and offers the guest link at once
+- Show why a call cannot connect: server unreachable or certificate mismatch, login rejected, media connection failed, no WebRTC, or no microphone
+- Show an error instead of nothing when a call fails to start
+- Allow the http(s) origin of livekit_url in the Content-Security-Policy so LiveKit can report why a connection failed
+- Add a troubleshooting table for call connections to the admin guide

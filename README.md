@@ -8,9 +8,10 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.65.0)
+## Latest release (v0.65.1)
 
-- **Meeting with guests** — start a call from any conversation, also a 1:1 chat, without anyone else being online, and get the guest link at once.
+- **Call errors say why** — a call that cannot connect now tells you whether the server is unreachable (or its certificate does not match), rejects the login, or fails on the media connection.
+- **Fix** — a call that failed to start, for example without a microphone, no longer does nothing silently.
 
 ## Experiment
 

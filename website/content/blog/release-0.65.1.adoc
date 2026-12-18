@@ -1,0 +1,43 @@
+---
+title: "v0.65.1: calls that say why they fail"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "A call that cannot start or connect now tells you why, instead of doing nothing or showing a generic error."
+draft: false
+---
+:doctype: article
+:icons!:
+
+A call that could not connect used to fail without telling you why, or without telling you anything at all.
+This release fixes that.
+
+== Fixed
+
+=== A call that failed to start did nothing
+
+When a group call or meeting could not start, for example because the microphone was missing or blocked, the error was cleared before it could be shown.
+The button simply looked dead.
+The error is now shown, and a missing or blocked microphone gives its own message.
+
+=== Call errors say why
+
+A call that cannot connect now tells you the reason:
+
+* *Cannot connect to the call server (host)*: the address in `livekit_url` cannot be reached from the browser, or the TLS certificate does not match the name.
+A wildcard certificate for another domain is refused, which is the usual cause.
+* *The call server rejected the login*: `livekit_api_key` and `livekit_api_secret` do not match a key pair in the LiveKit server.
+* *The audio/video connection failed*: the signal connection works, but LiveKit's TCP 7881 or UDP ports are blocked, or its external IP is not set.
+* *No WebRTC support*: the Linux desktop app was built without the GStreamer `plugins-bad` package.
+
+The admin guide has a troubleshooting table for these messages.
+
+=== A wrong key looked like an unreachable server
+
+After a failed connection, the LiveKit client asks the server why.
+That request was blocked by WarmDesk's Content-Security-Policy, so a wrong key and secret looked like an unreachable server.
+The policy now includes the address of `livekit_url`.
+
+== Upgrade
+
+Nothing to configure.
+The Content-Security-Policy change is in the server, so upgrade it as well as the desktop app to get all the messages.

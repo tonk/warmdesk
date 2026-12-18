@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.65.1 — 2026-12-18
+
+### Fixed
+- **A call that failed to start did nothing** — when a group call or meeting could not start, for example because the microphone was missing or denied, the error was cleared before it could be shown: no message, no call, a button that looked dead. The error is now shown, with a clear *Microphone access denied* for a missing or blocked microphone.
+- **Call errors say why** — a call that cannot connect now tells you the reason: the call server cannot be reached (with its host name; this is also what a TLS certificate that does not match the name looks like), the server rejected the login (`livekit_api_key`/`livekit_api_secret` do not match LiveKit), the audio/video connection failed (LiveKit's TCP 7881 and UDP ports, external IP), or there is no WebRTC support (Linux desktop app without the GStreamer `plugins-bad`).
+- **A wrong LiveKit key looked like an unreachable server** — the browser's request that tells LiveKit's reason for a failed connection was blocked by the Content-Security-Policy. `connect-src` now includes the address of `livekit_url`.
+
+### Changed
+- **Admin guide** — a troubleshooting table for call connections under *Group video calls (LiveKit)*.
+
 ## v0.65.0 — 2026-12-18
 
 ### Added
