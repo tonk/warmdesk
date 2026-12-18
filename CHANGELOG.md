@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.61.0 — 2026-12-18
+
+### Added
+- **Net booked time** — the *Overview → Norm* tab of Time Tracking shows the booked time minus the non-declarable travel time (the own time of the travel projects): as a column between *Booked* and *Difference* in the month table and in the month-per-day view, and as a card next to *Booked*, with a short explanation. The Norm PDF has the same card, column and explanation, also on the month pages. API: `net_booked_minutes` per month, per day and for the total of `GET /time-entries/overview/norm`.
+
 ## v0.60.0 — 2026-12-18
 
 ### Added

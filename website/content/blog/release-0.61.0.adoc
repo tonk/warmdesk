@@ -1,0 +1,33 @@
+---
+title: "v0.61.0: net booked time in the Norm overview"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "The Norm overview now shows the booked time without the non-declarable travel time, per month, per day, as a card and in the PDF."
+draft: false
+---
+:doctype: article
+:icons!:
+
+The Norm overview compares your booked hours with the norm. Those hours include all travel time, also the part you cannot declare. This release shows what is left once that part is taken off.
+
+== Added
+
+=== Net booked time
+
+*Net booked* is the booked time minus the non-declarable travel time: the own time of the travel projects, the same *own time* as in the Travel overview.
+For example, a day with 9:45 booked, of which 1:45 travel with 0:30 declarable, has 8:30 net booked.
+
+On *Time Tracking → Overview → Norm* you find it:
+
+* as a column between *Booked* and *Difference* in the month table, with the year total;
+* as a column in the month-per-day view;
+* as a card next to *Booked* above the table, with a short explanation below the norm line.
+
+The Norm PDF has the same card, explanation and column, also on the month pages.
+
+For scripts: `GET /api/v1/time-entries/overview/norm` returns `net_booked_minutes` per month, per day and for the total.
+
+== Upgrade
+
+Nothing to migrate or configure.
+A desktop app on this version that talks to an older server computes the net booked time itself, so the column works there too.
