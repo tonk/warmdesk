@@ -1,0 +1,38 @@
+---
+title: "v0.60.0: the Travel overview per day"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "Click a month in the Travel overview to see the days of that month with travel or kilometres, with their routes and customers."
+draft: false
+---
+:doctype: article
+:icons!:
+
+v0.59.0 made the months of the Norm overview clickable. This release does the same for the Travel overview.
+
+== Added
+
+=== A travel month per day
+
+On *Time Tracking → Overview → Travel*, the month names in the month table are now links.
+Click one to see the days of that month with travel or kilometres.
+For every date you see:
+
+* the routes, each once with its directions, for example _Globex Systems - Cork (Outbound, Return)_;
+* the customers;
+* the number of travel entries;
+* the total, own and declarable time;
+* the distance.
+
+The month total is at the bottom.
+A work entry with a distance counts with its kilometres only, as in the month table, so such a day has no route.
+A month without travel or kilometres says so.
+
+The arrows next to the month name step to the previous or next month; *Back to the year* returns to the tables, with the focus on the month you came from.
+
+For scripts: every month of `GET /api/v1/time-entries/overview/travel` now carries `per_day`, with the same figures per day plus `customers` and `routes`.
+
+== Upgrade
+
+Nothing to migrate or configure.
+A desktop app on this version that talks to an older server shows the month names as plain text, since that server does not send the days.

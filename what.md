@@ -1028,3 +1028,4 @@ Create an application that has all these features and requirements
 - Warn when warmdesk-timer gets the API key on the command line
 - Show a month of the Norm overview per day when its name is clicked
 - Offer a Norm PDF with a page per month, next to the year overview only
+- Show the travel days of a month of the Travel overview when its name is clicked

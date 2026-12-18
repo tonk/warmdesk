@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.60.0 — 2026-12-18
+
+### Added
+- **Travel overview per day** — on the *Overview → Travel* tab of Time Tracking, click a month to see the days of that month with travel or kilometres: the routes with their direction (grouped, e.g. "Route (Outbound, Return)"), the customers, the number of travel entries, the total, own and declarable time and the distance. Arrows step to the previous or next month, *Back to the year* returns to the tables. API: every month of `GET /time-entries/overview/travel` returns `per_day`.
+
 ## v0.59.0 — 2026-12-18
 
 ### Added
