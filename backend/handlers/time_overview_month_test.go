@@ -55,6 +55,11 @@ func TestOverviewNormMonthDays(t *testing.T) {
 		require.Equal(t, m.SickMinutes, sick)
 		require.Equal(t, m.VacationMinutes, vac)
 		require.Equal(t, m.BookedMinutes, booked)
+		net := 0
+		for _, d := range m.Days {
+			net += d.NetBookedMinutes
+		}
+		require.Equal(t, m.NetBookedMinutes, net)
 		require.Equal(t, m.Distance, km)
 	}
 	require.Equal(t, 365, days)
@@ -72,6 +77,10 @@ func TestOverviewNormMonthDays(t *testing.T) {
 	require.Equal(t, 30, mon.TravelDeclarableMinutes)
 	require.Equal(t, 52.5, mon.Distance)
 	require.Equal(t, 105, mon.DiffMinutes)
+	require.Equal(t, 585-(105-30), mon.NetBookedMinutes, "booked minus the travel's own time")
+	require.Equal(t, 60, sat.NetBookedMinutes)
+	require.Equal(t, 510, o.Months[2].NetBookedMinutes-o.Months[2].Days[27].NetBookedMinutes)
+	require.Equal(t, o.Total.BookedMinutes-(o.Total.TravelMinutes-o.Total.TravelDeclarableMinutes), o.Total.NetBookedMinutes)
 
 	kd := o.Months[3].Days[26] // 2026-04-27
 	require.True(t, kd.Holiday)

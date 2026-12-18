@@ -3227,6 +3227,8 @@
     "sick": "Syk",
     "vacation": "Ferie",
     "booked": "Registrert",
+    "net_booked": "Netto registrert",
+    "net_booked_note": "Netto registrert = registrerte timer minus den ikke-fakturerbare reisetiden (egen tid på reiseprosjekter).",
     "diff": "Differanse",
     "booked_days": "Registrerte dager",
     "unbooked_norm_days": "Uregistrerte normdager",

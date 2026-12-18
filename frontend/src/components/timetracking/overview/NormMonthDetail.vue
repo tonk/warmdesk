@@ -19,6 +19,7 @@
             <th scope="col">{{ $t('timeOverview.sick') }}</th>
             <th scope="col">{{ $t('timeOverview.vacation') }}</th>
             <th scope="col">{{ $t('timeOverview.booked') }}</th>
+            <th scope="col">{{ $t('timeOverview.net_booked') }}</th>
             <th scope="col">{{ $t('timeOverview.diff') }}</th>
             <th scope="col" class="ov-left">{{ $t('timeOverview.remark') }}</th>
           </tr>
@@ -36,6 +37,7 @@
             <td>{{ hm(d.sick_minutes) }}</td>
             <td>{{ hm(d.vacation_minutes) }}</td>
             <td>{{ hm(d.booked_minutes) }}</td>
+            <td>{{ hm(netBooked(d)) }}</td>
             <td :class="showDiff(d) ? diffClass(d.diff_minutes) : ''">{{ showDiff(d) ? fmtSignedHM(d.diff_minutes) : '' }}</td>
             <td class="ov-left ov-wrap">{{ remark(d) }}</td>
           </tr>
@@ -51,6 +53,7 @@
             <td>{{ fmtHM(month.sick_minutes) }}</td>
             <td>{{ fmtHM(month.vacation_minutes) }}</td>
             <td>{{ fmtHM(month.booked_minutes) }}</td>
+            <td>{{ fmtHM(netBooked(month)) }}</td>
             <td :class="diffClass(month.diff_minutes)">{{ fmtSignedHM(month.diff_minutes) }}</td>
             <td></td>
           </tr>
@@ -63,7 +66,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { useDateFormat } from '@/composables/useDateFormat'
-import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, distanceKey } from '@/utils/timeOverviewFormat'
+import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, distanceKey, netBooked } from '@/utils/timeOverviewFormat'
 import OverviewMonthNav from './OverviewMonthNav.vue'
 import './overview.css'
 

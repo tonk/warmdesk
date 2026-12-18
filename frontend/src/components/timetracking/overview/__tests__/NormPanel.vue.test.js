@@ -39,10 +39,10 @@ describe('NormPanel', () => {
 
   it('shows signed, coloured differences', () => {
     const w = mountIt()
-    const first = w.get('tbody tr').findAll('td')[9]
+    const first = w.get('tbody tr').findAll('td')[10]
     expect(first.text()).toBe('+1:30')
     expect(first.classes()).toContain('diff-pos')
-    const second = w.findAll('tbody tr')[1].findAll('td')[9]
+    const second = w.findAll('tbody tr')[1].findAll('td')[10]
     expect(second.text()).toBe('-2:00')
     expect(second.classes()).toContain('diff-neg')
   })
@@ -50,7 +50,7 @@ describe('NormPanel', () => {
   it('uses the API unique day total, not a sum of rows', () => {
     const w = mountIt()
     const cells = w.get('tfoot').findAll('td')
-    expect(cells[10].text()).toBe('198')
+    expect(cells[11].text()).toBe('198')
     expect(w.text()).toContain('198')
   })
 
@@ -70,6 +70,22 @@ describe('NormPanel', () => {
     expect(cells[3].text()).toBe('10:00')
     expect(cells[4].text()).toBe('5:00')
     expect(cells[5].text()).toBe(fmtKm(85.5))
+  })
+
+  it('shows booked minus the non-declarable travel time as a column and a card', () => {
+    const w = mountIt()
+    // 9690 booked - (600 travel - 300 declarable) = 9390 min
+    expect(w.get('tbody tr').findAll('td')[9].text()).toBe('156:30')
+    expect(w.get('thead').text()).toContain('Net booked')
+    const card = w.findAll('.ov-card').find((c) => c.get('dt').text() === 'Net booked')
+    expect(card.get('dd').text()).toBe('1891:00') // 113760 - 300
+    expect(w.text()).toContain('Net booked = booked hours minus the non-declarable travel time')
+  })
+
+  it('uses the server value for net booked when it is sent', () => {
+    const data = { ...fixture, total: { ...fixture.total, net_booked_minutes: 60 } }
+    const w = mount(NormPanel, { props: { data }, global: { plugins: [i18n] } })
+    expect(w.findAll('.ov-card').find((c) => c.get('dt').text() === 'Net booked').get('dd').text()).toBe('1:00')
   })
 
   it('lists the holiday weekdays', () => {
@@ -118,15 +134,16 @@ describe('NormPanel', () => {
       const rows = w.findAll('.ov-month tbody tr')
       expect(rows).toHaveLength(3)
       expect(rows[0].text()).toContain('Weekend')
-      expect(rows[0].findAll('td')[8].text()).toBe('+1:00')
+      expect(rows[0].findAll('td')[9].text()).toBe('+1:00')
       const mon = rows[1].findAll('td')
       expect(mon[0].text()).toBe('8:00')
       expect(mon[2].text()).toBe('1:45')
-      expect(mon[8].text()).toBe('+1:45')
-      expect(mon[8].classes()).toContain('diff-pos')
+      expect(mon[8].text()).toBe('8:30') // net: 9:45 minus 1:15 own travel time
+      expect(mon[9].text()).toBe('+1:45')
+      expect(mon[9].classes()).toContain('diff-pos')
       // a holiday without bookings: its name, no difference
       expect(rows[2].text()).toContain('Testdag')
-      expect(rows[2].findAll('td')[8].text()).toBe('')
+      expect(rows[2].findAll('td')[9].text()).toBe('')
       w.unmount()
     })
 

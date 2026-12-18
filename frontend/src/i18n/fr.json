@@ -3227,6 +3227,8 @@
     "sick": "Maladie",
     "vacation": "Congés",
     "booked": "Saisi",
+    "net_booked": "Saisi net",
+    "net_booked_note": "Saisi net = heures saisies moins le temps de trajet non facturable (temps propre des projets de trajet).",
     "diff": "Écart",
     "booked_days": "Jours saisis",
     "unbooked_norm_days": "Jours de norme non saisis",

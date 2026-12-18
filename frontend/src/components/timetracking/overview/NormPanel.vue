@@ -3,6 +3,7 @@
     <dl class="ov-cards">
       <div class="ov-card"><dt>{{ $t('timeOverview.norm') }}</dt><dd>{{ fmtHM(data.total.norm_minutes) }}</dd></div>
       <div class="ov-card"><dt>{{ $t('timeOverview.booked') }}</dt><dd>{{ fmtHM(data.total.booked_minutes) }}</dd></div>
+      <div class="ov-card"><dt>{{ $t('timeOverview.net_booked') }}</dt><dd>{{ fmtHM(netBooked(data.total)) }}</dd></div>
       <div class="ov-card"><dt>{{ $t('timeOverview.diff') }}</dt><dd :class="diffClass(data.total.diff_minutes)">{{ fmtSignedHM(data.total.diff_minutes) }}</dd></div>
       <div class="ov-card"><dt>{{ $t('timeOverview.norm_to_date') }}</dt><dd>{{ fmtHM(data.norm_to_date_minutes) }}</dd></div>
       <div class="ov-card"><dt>{{ $t('timeOverview.booked_to_date') }}</dt><dd>{{ fmtHM(data.booked_to_date_minutes) }}</dd></div>
@@ -11,6 +12,7 @@
       <div class="ov-card"><dt>{{ $t('timeOverview.days') }}</dt><dd>{{ data.total_days }}</dd></div>
     </dl>
     <p class="ov-muted">{{ $t('timeOverview.norm_basis', { hours: data.hours_per_week, perDay: fmtHM(data.norm_minutes_per_day), days: minutesToDays(data.total.vacation_minutes, data.norm_minutes_per_day) }) }}</p>
+    <p class="ov-muted">{{ $t('timeOverview.net_booked_note') }}</p>
 
     <NormMonthDetail
       v-if="selectedMonth"
@@ -34,6 +36,7 @@
               <th scope="col">{{ $t('timeOverview.sick') }}</th>
               <th scope="col">{{ $t('timeOverview.vacation') }}</th>
               <th scope="col">{{ $t('timeOverview.booked') }}</th>
+              <th scope="col">{{ $t('timeOverview.net_booked') }}</th>
               <th scope="col">{{ $t('timeOverview.diff') }}</th>
               <th scope="col">{{ $t('timeOverview.booked_days') }}</th>
               <th scope="col">{{ $t('timeOverview.unbooked_norm_days') }}</th>
@@ -60,6 +63,7 @@
               <td>{{ fmtHM(m.sick_minutes) }}</td>
               <td>{{ fmtHM(m.vacation_minutes) }}</td>
               <td>{{ fmtHM(m.booked_minutes) }}</td>
+              <td>{{ fmtHM(netBooked(m)) }}</td>
               <td :class="diffClass(m.diff_minutes)">{{ fmtSignedHM(m.diff_minutes) }}</td>
               <td>{{ m.booked_days }}</td>
               <td>{{ m.unbooked_norm_days }}</td>
@@ -77,6 +81,7 @@
               <td>{{ fmtHM(data.total.sick_minutes) }}</td>
               <td>{{ fmtHM(data.total.vacation_minutes) }}</td>
               <td>{{ fmtHM(data.total.booked_minutes) }}</td>
+              <td>{{ fmtHM(netBooked(data.total)) }}</td>
               <td :class="diffClass(data.total.diff_minutes)">{{ fmtSignedHM(data.total.diff_minutes) }}</td>
               <td>{{ data.total_days }}</td>
               <td>{{ data.total.unbooked_norm_days }}</td>
@@ -111,7 +116,7 @@
 import { ref, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDateFormat } from '@/composables/useDateFormat'
-import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, minutesToDays, distanceKey } from '@/utils/timeOverviewFormat'
+import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, minutesToDays, distanceKey, netBooked } from '@/utils/timeOverviewFormat'
 import NormMonthDetail from './NormMonthDetail.vue'
 import './overview.css'
 

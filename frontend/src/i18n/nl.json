@@ -3227,6 +3227,8 @@
     "sick": "Ziek",
     "vacation": "Vakantie",
     "booked": "Geboekt",
+    "net_booked": "Zuivere boeking",
+    "net_booked_note": "Zuivere boeking = geboekte uren min de niet-declarabele reistijd (de eigen tijd van reisprojecten).",
     "diff": "Verschil",
     "booked_days": "Geboekte dagen",
     "unbooked_norm_days": "Niet-geboekte normdagen",

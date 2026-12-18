@@ -3227,6 +3227,8 @@
     "sick": "Sjuk",
     "vacation": "Semester",
     "booked": "Bokfört",
+    "net_booked": "Netto bokfört",
+    "net_booked_note": "Netto bokfört = bokförda timmar minus den icke debiterbara restiden (egen tid i reseprojekt).",
     "diff": "Skillnad",
     "booked_days": "Bokförda dagar",
     "unbooked_norm_days": "Obokförda normdagar",

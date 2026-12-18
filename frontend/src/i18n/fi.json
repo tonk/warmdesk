@@ -3227,6 +3227,8 @@
     "sick": "Sairas",
     "vacation": "Loma",
     "booked": "Kirjattu",
+    "net_booked": "Nettokirjaus",
+    "net_booked_note": "Nettokirjaus = kirjatut tunnit miinus laskuttamaton matka-aika (matkaprojektien oma aika).",
     "diff": "Erotus",
     "booked_days": "Kirjatut päivät",
     "unbooked_norm_days": "Kirjaamattomat normipäivät",

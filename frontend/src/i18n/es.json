@@ -3227,6 +3227,8 @@
     "sick": "Enfermedad",
     "vacation": "Vacaciones",
     "booked": "Registrado",
+    "net_booked": "Registrado neto",
+    "net_booked_note": "Registrado neto = horas registradas menos el tiempo de viaje no facturable (tiempo propio de los proyectos de viaje).",
     "diff": "Diferencia",
     "booked_days": "Días registrados",
     "unbooked_norm_days": "Días de norma sin registrar",

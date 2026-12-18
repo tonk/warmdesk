@@ -3227,6 +3227,8 @@
     "sick": "Doença",
     "vacation": "Férias",
     "booked": "Registado",
+    "net_booked": "Registado líquido",
+    "net_booked_note": "Registado líquido = horas registadas menos o tempo de viagem não faturável (tempo próprio dos projetos de viagem).",
     "diff": "Diferença",
     "booked_days": "Dias registados",
     "unbooked_norm_days": "Dias de norma sem registo",

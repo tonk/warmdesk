@@ -354,6 +354,7 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 	cards := []overviewCard{
 		{lb.NormTime, fmtHM(o.Total.NormMinutes), gClrText},
 		{lb.Booked, fmtHM(o.Total.BookedMinutes), gClrText},
+		{lb.NetBooked, fmtHM(o.Total.NetBookedMinutes), gClrText},
 		{lb.Diff, fmtHMSigned(o.Total.DiffMinutes), diffColor(o.Total.DiffMinutes)},
 		{lb.NormToDate, fmtHM(o.NormToDateMinutes), gClrText},
 		{lb.BookedToDate, fmtHM(o.BookedToDateMinute), gClrText},
@@ -377,11 +378,13 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 	pdf.SetFont(ff, "", 8.5)
 	setTxt(pdf, gClrMuted)
 	pdf.CellFormat(gBodyW, 5, basis, "", 1, "L", false, 0, "")
+	pdf.SetX(gMargin)
+	pdf.CellFormat(gBodyW, 5, lb.NetBookedNote, "", 1, "L", false, 0, "")
 	y = pdf.GetY() + 2
 
 	// ── Month table ──────────────────────────────────────────────────────────
 	heads := []string{lb.Month, lb.NormDays, lb.NormTime, lb.Worked, lb.OfWhichTravel, lb.OfWhichDeclarable,
-		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.Diff, lb.BookedDays, lb.UnbookedNormDays}
+		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.NetBooked, lb.Diff, lb.BookedDays, lb.UnbookedNormDays}
 	const colMonth = 31.0
 	colW := (gBodyW - colMonth) / float64(len(heads)-1)
 	widths := make([]float64, len(heads))
@@ -409,8 +412,8 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 		pdf.SetLineWidth(0.1)
 		cells := []string{label, strconv.Itoa(r.NormDays), fmtHM(r.NormMinutes), fmtHM(r.WorkedMinutes),
 			fmtHM(r.TravelMinutes), fmtHM(r.TravelDeclarableMinutes), fmtDistance(r.Distance),
-			fmtHM(r.SickMinutes), fmtHM(r.VacationMinutes), fmtHM(r.BookedMinutes), fmtHMSigned(r.DiffMinutes),
-			strconv.Itoa(days), strconv.Itoa(r.UnbookedNormDays)}
+			fmtHM(r.SickMinutes), fmtHM(r.VacationMinutes), fmtHM(r.BookedMinutes), fmtHM(r.NetBookedMinutes),
+			fmtHMSigned(r.DiffMinutes), strconv.Itoa(days), strconv.Itoa(r.UnbookedNormDays)}
 		pdf.SetXY(gMargin, y)
 		for i, v := range cells {
 			align := "R"
@@ -418,7 +421,7 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 				align = "L"
 			}
 			setTxt(pdf, gClrText)
-			if i == 10 {
+			if i == 11 {
 				setTxt(pdf, diffColor(r.DiffMinutes))
 			}
 			pdf.SetFont(ff, style, 8)
@@ -522,7 +525,7 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 	pdf.CellFormat(gBodyW, 5, caption, "", 1, "L", false, 0, "")
 
 	heads := []string{lb.Date, lb.NormTime, lb.Worked, lb.OfWhichTravel, lb.OfWhichDeclarable,
-		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.Diff, lb.Remark}
+		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.NetBooked, lb.Diff, lb.Remark}
 	const colDate, colRemark = 34.0, 52.0
 	colW := (gBodyW - colDate - colRemark) / float64(len(heads)-2)
 	widths := make([]float64, len(heads))
@@ -559,7 +562,7 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 			if muted {
 				clr = gClrMuted
 			}
-			if i == 9 && v != "" {
+			if i == 10 && v != "" {
 				clr = diffColor(diff)
 			}
 			setTxt(pdf, clr)
@@ -601,11 +604,11 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 		}
 		draw([]string{label, hmOrBlank(d.NormMinutes), hmOrBlank(d.WorkedMinutes), hmOrBlank(d.TravelMinutes),
 			hmOrBlank(d.TravelDeclarableMinutes), km, hmOrBlank(d.SickMinutes), hmOrBlank(d.VacationMinutes),
-			hmOrBlank(d.BookedMinutes), diff, remark}, d.DiffMinutes, false, d.Weekend || d.Holiday, d.Planned)
+			hmOrBlank(d.BookedMinutes), hmOrBlank(d.NetBookedMinutes), diff, remark}, d.DiffMinutes, false, d.Weekend || d.Holiday, d.Planned)
 	}
 	draw([]string{lb.Total, fmtHM(m.NormMinutes), fmtHM(m.WorkedMinutes), fmtHM(m.TravelMinutes),
 		fmtHM(m.TravelDeclarableMinutes), fmtDistance(m.Distance), fmtHM(m.SickMinutes), fmtHM(m.VacationMinutes),
-		fmtHM(m.BookedMinutes), fmtHMSigned(m.DiffMinutes), ""}, m.DiffMinutes, true, false, false)
+		fmtHM(m.BookedMinutes), fmtHM(m.NetBookedMinutes), fmtHMSigned(m.DiffMinutes), ""}, m.DiffMinutes, true, false, false)
 }
 
 // GetOverviewTravelPDF renders the Travel overview (GET /overview/travel) of

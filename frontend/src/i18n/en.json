@@ -3224,6 +3224,8 @@
     "sick": "Sick",
     "vacation": "Vacation",
     "booked": "Booked",
+    "net_booked": "Net booked",
+    "net_booked_note": "Net booked = booked hours minus the non-declarable travel time (the own time of travel projects).",
     "diff": "Difference",
     "booked_days": "Booked days",
     "unbooked_norm_days": "Unbooked norm days",

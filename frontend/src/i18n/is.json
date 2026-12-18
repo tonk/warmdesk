@@ -3227,6 +3227,8 @@
     "sick": "Veikur",
     "vacation": "Orlof",
     "booked": "Skráð",
+    "net_booked": "Hreint skráð",
+    "net_booked_note": "Hreint skráð = skráðar stundir að frádregnum ferðatíma sem ekki er reikningsfærður (eigin tími ferðaverkefna).",
     "diff": "Mismunur",
     "booked_days": "Skráðir dagar",
     "unbooked_norm_days": "Óskráðir viðmiðsdagar",

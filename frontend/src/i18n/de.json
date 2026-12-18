@@ -3227,6 +3227,8 @@
     "sick": "Krank",
     "vacation": "Urlaub",
     "booked": "Gebucht",
+    "net_booked": "Netto gebucht",
+    "net_booked_note": "Netto gebucht = gebuchte Stunden abzüglich der nicht abrechenbaren Reisezeit (Eigenzeit der Reiseprojekte).",
     "diff": "Differenz",
     "booked_days": "Gebuchte Tage",
     "unbooked_norm_days": "Nicht gebuchte Normtage",

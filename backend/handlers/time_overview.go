@@ -289,10 +289,13 @@ type normMonthRow struct {
 	SickMinutes             int     `json:"sick_minutes"`
 	VacationMinutes         int     `json:"vacation_minutes"`
 	BookedMinutes           int     `json:"booked_minutes"`
-	DiffMinutes             int     `json:"diff_minutes"`
-	BookedDays              int     `json:"booked_days"`
-	UnbookedNormDays        int     `json:"unbooked_norm_days"`
-	PastUnbookedNormDays    int     `json:"past_unbooked_norm_days"`
+	// NetBookedMinutes is booked minus the non-declarable travel time (the
+	// travel projects' own time): travel_minutes - travel_declarable_minutes.
+	NetBookedMinutes     int `json:"net_booked_minutes"`
+	DiffMinutes          int `json:"diff_minutes"`
+	BookedDays           int `json:"booked_days"`
+	UnbookedNormDays     int `json:"unbooked_norm_days"`
+	PastUnbookedNormDays int `json:"past_unbooked_norm_days"`
 	// Days is the month per calendar day (absent on the year total).
 	Days []normDayRow `json:"days,omitempty"`
 }
@@ -315,6 +318,7 @@ type normDayRow struct {
 	SickMinutes             int     `json:"sick_minutes"`
 	VacationMinutes         int     `json:"vacation_minutes"`
 	BookedMinutes           int     `json:"booked_minutes"`
+	NetBookedMinutes        int     `json:"net_booked_minutes"` // see normMonthRow
 	DiffMinutes             int     `json:"diff_minutes"`
 }
 
@@ -445,9 +449,12 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 	}
 	for i := range rows {
 		for j := range rows[i].Days {
-			rows[i].Days[j].DiffMinutes = rows[i].Days[j].BookedMinutes - rows[i].Days[j].NormMinutes
+			d := &rows[i].Days[j]
+			d.DiffMinutes = d.BookedMinutes - d.NormMinutes
+			d.NetBookedMinutes = netBooked(d.BookedMinutes, d.TravelMinutes, d.TravelDeclarableMinutes)
 		}
 		rows[i].DiffMinutes = rows[i].BookedMinutes - rows[i].NormMinutes
+		rows[i].NetBookedMinutes = netBooked(rows[i].BookedMinutes, rows[i].TravelMinutes, rows[i].TravelDeclarableMinutes)
 		t := &out.Total
 		t.NormDays += rows[i].NormDays
 		t.NormMinutes += rows[i].NormMinutes
@@ -458,6 +465,7 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 		t.SickMinutes += rows[i].SickMinutes
 		t.VacationMinutes += rows[i].VacationMinutes
 		t.BookedMinutes += rows[i].BookedMinutes
+		t.NetBookedMinutes += rows[i].NetBookedMinutes
 		t.BookedDays += rows[i].BookedDays
 		t.UnbookedNormDays += rows[i].UnbookedNormDays
 		t.PastUnbookedNormDays += rows[i].PastUnbookedNormDays
@@ -468,6 +476,11 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 	out.DiffToDateMinutes = out.BookedToDateMinute - normToDate
 	out.TotalDays = out.Total.BookedDays
 	return out
+}
+
+// netBooked is the booked time without the non-declarable part of travel.
+func netBooked(booked, travel, travelDeclarable int) int {
+	return booked - (travel - travelDeclarable)
 }
 
 // GetOverviewNorm returns the booked hours of a year against the norm, per

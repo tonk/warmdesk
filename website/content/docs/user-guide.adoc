@@ -401,7 +401,7 @@ A *norm day* is a Monday–Friday that is not one of your holiday entries, and t
 
 image::../../images/screenshots/28-time-overview-norm.png[Norm overview: hours per month against the norm, 900]
 
-*Norm* shows per month the norm, the hours worked (with the travel part, the declarable part of that travel, and the kilometres of all entries in the month), sick and vacation hours, the total booked and the difference, plus the figures up to today and what is planned after it, and the number of vacation days booked in the year. Click a month name to see that month per day, with weekends and holidays marked; the arrows step between months. The *PDF* button downloads this overview as a PDF; *Export options* next to it sets the PDF font, language and page numbers (shared with the *Report* tab), and for the Norm PDF whether to add a page per month with its days.
+*Norm* shows per month the norm, the hours worked (with the travel part, the declarable part of that travel, and the kilometres of all entries in the month), sick and vacation hours, the total booked, the net booked time (booked minus the non-declarable travel time, also shown as a card) and the difference, plus the figures up to today and what is planned after it, and the number of vacation days booked in the year. Click a month name to see that month per day, with weekends and holidays marked; the arrows step between months. The *PDF* button downloads this overview as a PDF; *Export options* next to it sets the PDF font, language and page numbers (shared with the *Report* tab), and for the Norm PDF whether to add a page per month with its days.
 
 image::../../images/screenshots/29-time-overview-checks.png[Checks overview: findings per type, 900]
 

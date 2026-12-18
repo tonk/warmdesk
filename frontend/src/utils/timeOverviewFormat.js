@@ -76,3 +76,14 @@ export function distanceKey(key, unit) {
   if (key === 'kilometres') return unit === 'mi' ? 'timeOverview.miles' : 'timeOverview.kilometres'
   return 'timeOverview.' + key + (unit === 'mi' && MI_VARIANT_KEYS.has(key) ? '_mi' : '')
 }
+
+/**
+ * Net booked minutes of a Norm overview row: booked minus the non-declarable
+ * travel time. Uses the server's net_booked_minutes, and computes it the same
+ * way for an older server that does not send it.
+ */
+export function netBooked(row) {
+  if (!row) return 0
+  if (row.net_booked_minutes != null) return row.net_booked_minutes
+  return (row.booked_minutes || 0) - ((row.travel_minutes || 0) - (row.travel_declarable_minutes || 0))
+}
