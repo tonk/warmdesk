@@ -115,16 +115,70 @@ func isValidAvatarURL(url string) bool {
 // being replaced by a different one (or cleared), so avatars/logos don't pile up
 // as orphaned files every time they're changed. No-op for empty, unchanged, or
 // non-local (external) URLs.
+//
+// Call it after the new value has been saved. The URL fields are free text,
+// so a user can point their avatar at a file that belongs to someone else (a
+// colleague's avatar, the company logo): the file is only removed when no
+// record references it any more and it is not an attachment.
 func deleteOldUpload(oldURL, newURL string) {
 	if oldURL == "" || oldURL == newURL || !strings.HasPrefix(oldURL, "/uploads/") {
+		return
+	}
+	name := filepath.Base(oldURL)
+	if name == "" || name == "." || name == "/" || strings.HasPrefix(name, ".") || uploadReferenced(name) {
 		return
 	}
 	uploadDir := "./uploads"
 	if attachmentCfg != nil && attachmentCfg.UploadDir != "" {
 		uploadDir = attachmentCfg.UploadDir
 	}
-	name := filepath.Base(oldURL)
 	_ = os.Remove(filepath.Join(uploadDir, name))
+}
+
+// uploadReferenced reports whether a file in the upload directory is still in
+// use: as an attachment, or by any URL column or setting that points into
+// /uploads (the same sources cmd/gc-uploads scans). A lookup error counts as
+// "in use", so a database problem never deletes a file.
+func uploadReferenced(name string) bool {
+	url := "/uploads/" + name
+	db := database.DB
+	checks := []func() (int64, error){
+		func() (n int64, err error) {
+			err = db.Model(&models.Attachment{}).Where("stored_name = ?", name).Count(&n).Error
+			return
+		},
+		func() (n int64, err error) {
+			err = db.Model(&models.User{}).Where("avatar_url = ?", url).Count(&n).Error
+			return
+		},
+		func() (n int64, err error) {
+			err = db.Model(&models.Customer{}).Where("logo_url = ?", url).Count(&n).Error
+			return
+		},
+		func() (n int64, err error) {
+			err = db.Model(&models.Project{}).Where("avatar = ?", url).Count(&n).Error
+			return
+		},
+		func() (n int64, err error) {
+			err = db.Model(&models.UserGroup{}).Where("avatar = ?", url).Count(&n).Error
+			return
+		},
+		func() (n int64, err error) {
+			err = db.Model(&models.Conversation{}).Where("avatar = ?", url).Count(&n).Error
+			return
+		},
+		func() (n int64, err error) {
+			err = db.Model(&models.SystemSetting{}).Where("value = ?", url).Count(&n).Error
+			return
+		},
+	}
+	for _, check := range checks {
+		n, err := check()
+		if err != nil || n > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // uploadsCSP is sent with every /uploads/ response. These files are user

@@ -33,6 +33,7 @@ func Setup(authSvc *services.AuthService, allowedOrigins string, webFS fs.FS, ap
 		r.Use(gin.Logger())
 	}
 	r.Use(middleware.CORS(allowedOrigins))
+	handlers.SetAllowedOrigins(allowedOrigins)
 	r.Use(middleware.SecurityHeaders())
 
 	authHandler := handlers.NewAuthHandler(authSvc)

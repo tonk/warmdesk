@@ -62,8 +62,11 @@ smtp:
 # tls_key:  "/etc/ssl/warmdesk/server.key"
 
 # Public base URL of this WarmDesk instance (scheme + host + optional port).
-# Used to set the correct host in the Swagger UI so "Try it out" requests
-# reach the right server. Leave empty to keep the default (localhost:8080).
+# Used for the link in password-reset mails and to set the correct host in
+# the Swagger UI so "Try it out" requests reach the right server.
+# Set it in production: without it a reset mail is only sent when the
+# request's Host is one of allowed_origins or localhost, because the Host
+# header is chosen by the client and must not end up in the reset link.
 # Env var override: BASE_URL
 # base_url: "https://desk.example.com"
 

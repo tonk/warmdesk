@@ -14,7 +14,6 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref(isTauri ? JSON.parse(sessionStorage.getItem('user') || 'null') : null)
   const accessToken = ref(isTauri ? (sessionStorage.getItem('access_token') || null) : null)
   const pendingMFAToken = ref(null)
-  const mfaSetupRequired = ref(false)
 
   // Seed axios Authorization header from stored token (Tauri only).
   if (isTauri && accessToken.value) {
@@ -25,6 +24,9 @@ export const useAuthStore = defineStore('auth', () => {
   // In Tauri mode user comes from sessionStorage; in browser mode it is fetched
   // from the server on startup via initSession() before the app mounts.
   const isLoggedIn = computed(() => !!user.value)
+  // The admin requires MFA and this user has no authenticator app yet: the
+  // server only answers the MFA setup routes until it is set up.
+  const mfaSetupRequired = computed(() => !!user.value?.mfa_setup_required)
   const isAdmin = computed(() => user.value?.global_role === 'admin')
   const canViewReports = computed(() => isAdmin.value || !!user.value?.can_view_reports)
   const timeTrackingEnabled = computed(() => !!user.value?.time_tracking_enabled || !!user.value?.time_tracking_viewer)
@@ -85,7 +87,6 @@ export const useAuthStore = defineStore('auth', () => {
       return { mfa_required: true }
     }
     setTokens(data.access_token, data.refresh_token)
-    mfaSetupRequired.value = !!data.mfa_setup_required
     await fetchMe()
     return { password_expired: !!data.password_expired, must_change_password: !!data.must_change_password }
   }
@@ -117,7 +118,6 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     accessToken.value = null
     pendingMFAToken.value = null
-    mfaSetupRequired.value = false
     // Tell the server to expire the httpOnly cookies. Fire-and-forget so the
     // UI clears immediately even if the network is slow.
     authApi.logout().catch(() => {})

@@ -15,6 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tonk/warmdesk/config"
+	"github.com/tonk/warmdesk/database"
+	"github.com/tonk/warmdesk/models"
+	"github.com/tonk/warmdesk/testutil"
 )
 
 func TestIsValidAvatarURL(t *testing.T) {
@@ -30,6 +33,11 @@ func TestIsValidAvatarURL(t *testing.T) {
 }
 
 func TestDeleteOldUpload(t *testing.T) {
+	db, cleanup := testutil.SetupTestDB()
+	prevDB := database.DB
+	database.DB = db
+	t.Cleanup(func() { database.DB = prevDB; cleanup() })
+
 	dir := t.TempDir()
 	prevCfg := attachmentCfg
 	attachmentCfg = &config.Config{UploadDir: dir}
@@ -73,6 +81,47 @@ func TestDeleteOldUpload(t *testing.T) {
 
 	t.Run("no-op when the old file no longer exists on disk", func(t *testing.T) {
 		deleteOldUpload("/uploads/does-not-exist.png", "/uploads/new.png")
+	})
+
+	// A user can point their avatar at a file that belongs to someone else
+	// and then change it again: that must not delete the other owner's file.
+	t.Run("keeps a file another record still references", func(t *testing.T) {
+		victim := writeFile("victim.png")
+		require.NoError(t, db.Create(&models.User{Username: "victim", Email: "v@example.com", PasswordHash: "x", AvatarURL: "/uploads/victim.png"}).Error)
+		deleteOldUpload("/uploads/victim.png", "/uploads/mine.png")
+		_, err := os.Stat(victim)
+		assert.NoError(t, err, "another user's avatar was deleted")
+	})
+
+	t.Run("keeps the company logo", func(t *testing.T) {
+		logo := writeFile("company.png")
+		require.NoError(t, db.Create(&models.SystemSetting{Key: "company_logo", Value: "/uploads/company.png"}).Error)
+		deleteOldUpload("/uploads/company.png", "")
+		_, err := os.Stat(logo)
+		assert.NoError(t, err)
+	})
+
+	t.Run("keeps an attachment", func(t *testing.T) {
+		att := writeFile("attachment.pdf")
+		require.NoError(t, db.Create(&models.Attachment{OwnerType: "card", OwnerID: 1, UploaderID: 1, Filename: "a.pdf", StoredName: "attachment.pdf"}).Error)
+		deleteOldUpload("/uploads/attachment.pdf", "")
+		_, err := os.Stat(att)
+		assert.NoError(t, err)
+	})
+
+	t.Run("keeps a group avatar the group conversation still uses", func(t *testing.T) {
+		av := writeFile("group.png")
+		require.NoError(t, db.Create(&models.Conversation{Name: "g", Avatar: "/uploads/group.png"}).Error)
+		deleteOldUpload("/uploads/group.png", "/uploads/group2.png")
+		_, err := os.Stat(av)
+		assert.NoError(t, err)
+	})
+
+	t.Run("never touches dotfiles", func(t *testing.T) {
+		dot := writeFile(".keep")
+		deleteOldUpload("/uploads/.keep", "")
+		_, err := os.Stat(dot)
+		assert.NoError(t, err)
 	})
 }
 

@@ -40,6 +40,9 @@ func Auth(authSvc *services.AuthService) gin.HandlerFunc {
 			c.Set(ContextUserID, claims.UserID)
 			c.Set(ContextUsername, claims.Username)
 			c.Set(ContextGlobalRole, claims.GlobalRole)
+			if !mfaGate(c, claims.UserID) {
+				return
+			}
 			c.Next()
 			return
 		}
@@ -56,6 +59,9 @@ func Auth(authSvc *services.AuthService) gin.HandlerFunc {
 			c.Set(ContextUserID, claims.UserID)
 			c.Set(ContextUsername, claims.Username)
 			c.Set(ContextGlobalRole, claims.GlobalRole)
+			if !mfaGate(c, claims.UserID) {
+				return
+			}
 			c.Next()
 			return
 		}

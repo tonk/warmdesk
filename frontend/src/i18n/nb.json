@@ -900,7 +900,9 @@
     "trusted_expires": "Klarert til",
     "revoke_device_aria": "Tilbakekall tillit for {name}",
     "revoke_all_devices": "Tilbakekall alle klarerte enheter",
-    "revoke_all_confirm": "Tilbakekall alle klarerte enheter? Du må fullføre MFA på hver enhet ved neste innlogging."
+    "revoke_all_confirm": "Tilbakekall alle klarerte enheter? Du må fullføre MFA på hver enhet ved neste innlogging.",
+    "setup_required_notice": "Administratoren din krever tofaktorautentisering. Sett opp en autentiseringsapp nedenfor for å fortsette å bruke WarmDesk.",
+    "disable_blocked_required": "Tofaktorautentisering er påkrevd av administratoren din og kan ikke slås av."
   },
   "settings": {
     "title": "Kontoinnstillinger",

@@ -75,12 +75,15 @@ type User struct {
 	PasswordChangedAt       *time.Time     `json:"password_changed_at"`
 	// TokenVersion is embedded in refresh tokens; bumping it (password change
 	// or reset, deactivation) invalidates every outstanding refresh token.
-	TokenVersion int `gorm:"not null;default:0" json:"-"`
-	MustChangePassword      bool           `gorm:"default:false" json:"must_change_password"`
+	TokenVersion       int  `gorm:"not null;default:0" json:"-"`
+	MustChangePassword bool `gorm:"default:false" json:"must_change_password"`
 
 	// Computed — not stored in DB
 	GravatarURL    string `gorm:"-" json:"gravatar_url"`
 	CanViewReports bool   `gorm:"-" json:"can_view_reports"`
+	// MFASetupRequired: the admin requires MFA and this user has no TOTP yet;
+	// until they set it up, their session only reaches the MFA setup routes.
+	MFASetupRequired bool `gorm:"-" json:"mfa_setup_required,omitempty"`
 }
 
 // AfterFind populates the computed GravatarURL field after every DB read.

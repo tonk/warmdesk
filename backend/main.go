@@ -194,6 +194,9 @@ func main() {
 	notifSvc := services.NewNotificationService(emailSvc)
 	handlers.InitNotifications(notifSvc)
 	handlers.SetBaseURL(cfg.BaseURL)
+	if cfg.BaseURL == "" {
+		log.Printf("WARNING: base_url is not set — password-reset mails are only sent for requests whose Host is in allowed_origins or a loopback name. Set base_url (BASE_URL) to the public URL.")
+	}
 
 	if cfg.GinMode != "debug" {
 		gin.SetMode(gin.ReleaseMode)

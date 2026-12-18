@@ -900,7 +900,9 @@
     "trusted_expires": "Treyst til",
     "revoke_device_aria": "Afturkalla traust fyrir {name}",
     "revoke_all_devices": "Afturkalla öll treyst tæki",
-    "revoke_all_confirm": "Afturkalla öll treyst tæki? Þú þarft að ljúka MFA á hverju tæki við næstu innskráningu."
+    "revoke_all_confirm": "Afturkalla öll treyst tæki? Þú þarft að ljúka MFA á hverju tæki við næstu innskráningu.",
+    "setup_required_notice": "Kerfisstjórinn þinn krefst tveggja þrepa auðkenningar. Settu upp auðkenningarforrit hér fyrir neðan til að halda áfram að nota WarmDesk.",
+    "disable_blocked_required": "Kerfisstjórinn þinn krefst tveggja þrepa auðkenningar og ekki er hægt að slökkva á henni."
   },
   "settings": {
     "title": "Reikningsstillingar",

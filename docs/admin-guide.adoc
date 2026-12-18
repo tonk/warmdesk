@@ -75,7 +75,9 @@ port: 8080
 # PORT — HTTP listen port
 
 base_url: "https://desk.example.com"
-# BASE_URL — public URL; sets Swagger UI host
+# BASE_URL — public URL; link in password-reset mails and Swagger UI host.
+# Without it a reset mail is only sent when the request's Host is in
+# allowed_origins (or localhost).
 
 allowed_origins: "https://app.example.com"
 # ALLOWED_ORIGINS — CORS origins
@@ -2319,6 +2321,7 @@ Before exposing WarmDesk to the internet:
 
 * [ ] Changed `JWT_SECRET` to a randomly generated 32-byte hex string
 * [ ] Set `ALLOWED_ORIGINS` to the exact production domain
+* [ ] Set `BASE_URL` to the public URL — password-reset mails need it (the server logs a warning at startup when it is empty)
 * [ ] Running behind HTTPS (TLS termination at the reverse proxy)
 * [ ] `GIN_MODE=release` (suppresses debug output)
 * [ ] `API_LOG=false` (or piped to a log file, not stdout)

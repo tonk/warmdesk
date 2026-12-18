@@ -923,7 +923,9 @@
     "trusted_expires": "Trusted until",
     "revoke_device_aria": "Revoke trust for {name}",
     "revoke_all_devices": "Revoke all trusted devices",
-    "revoke_all_confirm": "Revoke all trusted devices? You will need to complete MFA on every device at next login."
+    "revoke_all_confirm": "Revoke all trusted devices? You will need to complete MFA on every device at next login.",
+    "setup_required_notice": "Your administrator requires two-factor authentication. Set up an authenticator app below to continue using WarmDesk.",
+    "disable_blocked_required": "Two-factor authentication is required by your administrator and cannot be turned off."
   },
   "ticket": {
     "tickets": "Tickets",

@@ -278,7 +278,7 @@ Test the SMTP configuration with the *Send test email* button.
 
 === Security
 
-* *Require MFA for all users* — users are prompted to set up TOTP after their next login
+* *Require MFA for all users* — a user without an authenticator app (TOTP) can, after signing in, only open *Settings → Security* to set one up; every other page and API call is refused until it is done, and nobody can switch MFA off while this is on. Turn it on after setting up MFA for your own account. API keys are not affected.
 * *Remember MFA on trusted devices* — `Disabled`, `1 week only`, or `1 week or 1 month` (default); tightening it revokes existing trusted devices that no longer fit
 * *API allowed IP addresses* — comma-separated IPs/CIDR ranges allowed to use API keys (empty = no restriction). Browser sessions are never blocked. A wrong value locks all API-key clients out.
 

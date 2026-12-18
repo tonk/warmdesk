@@ -900,7 +900,9 @@
     "trusted_expires": "Attendibile fino al",
     "revoke_device_aria": "Revoca attendibilità per {name}",
     "revoke_all_devices": "Revoca tutti i dispositivi attendibili",
-    "revoke_all_confirm": "Revocare tutti i dispositivi attendibili? Dovrai completare l'MFA su ogni dispositivo al prossimo accesso."
+    "revoke_all_confirm": "Revocare tutti i dispositivi attendibili? Dovrai completare l'MFA su ogni dispositivo al prossimo accesso.",
+    "setup_required_notice": "Il tuo amministratore richiede l'autenticazione a due fattori. Configura un'app di autenticazione qui sotto per continuare a usare WarmDesk.",
+    "disable_blocked_required": "L'autenticazione a due fattori è imposta dal tuo amministratore e non può essere disattivata."
   },
   "settings": {
     "title": "Impostazioni account",

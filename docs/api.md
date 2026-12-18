@@ -106,6 +106,18 @@ Tokens are issued by `POST /api/v1/auth/login` and expire after 15 minutes.
 The frontend refreshes them silently via `POST /api/v1/auth/refresh` using the
 7-day refresh token.
 
+When the administrator requires MFA and the user has not set up an
+authenticator app yet, a token only reaches `GET /auth/me`,
+`PUT /auth/me/password`, `GET /auth/mfa/setup` and `POST /auth/mfa/enable`;
+everything else answers `403` with `{"code": "mfa_setup_required"}`.
+`GET /auth/me` then includes `"mfa_setup_required": true`. API keys are not
+affected.
+
+`GET /api/v1/system/settings` needs no login and returns only what the login
+page and app shell need (registration, locale/theme defaults, company name
+and logo, MFA and password policy). Company address, VAT/CoC numbers, bank
+details and invoice defaults are admin-only: `GET /api/v1/admin/system`.
+
 ### API Keys (automation / CI-CD)
 
 There are two kinds of key, both acting as the user who created them:
@@ -541,6 +553,8 @@ curl -s -X POST https://warmdesk.example.com/api/v1/webhooks/TOKEN \
 ---
 
 ## 5. Git Platform Webhooks
+
+Payloads larger than 5 MB are refused with `413`.
 
 Git platform webhooks do two things simultaneously:
 

@@ -864,7 +864,9 @@
     "trusted_expires": "De confianza hasta",
     "revoke_device_aria": "Revocar confianza para {name}",
     "revoke_all_devices": "Revocar todos los dispositivos de confianza",
-    "revoke_all_confirm": "¿Revocar todos los dispositivos de confianza? Deberás completar MFA en cada dispositivo en el próximo inicio de sesión."
+    "revoke_all_confirm": "¿Revocar todos los dispositivos de confianza? Deberás completar MFA en cada dispositivo en el próximo inicio de sesión.",
+    "setup_required_notice": "Tu administrador exige la autenticación en dos pasos. Configura una aplicación de autenticación a continuación para seguir usando WarmDesk.",
+    "disable_blocked_required": "La autenticación en dos pasos es obligatoria por decisión de tu administrador y no se puede desactivar."
   },
   "settings": {
     "title": "Configuración de la cuenta",

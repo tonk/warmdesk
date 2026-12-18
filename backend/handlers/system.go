@@ -18,6 +18,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tonk/warmdesk/config"
 	"github.com/tonk/warmdesk/database"
+	"github.com/tonk/warmdesk/middleware"
 	"github.com/tonk/warmdesk/models"
 	"github.com/tonk/warmdesk/services"
 	"gorm.io/gorm"
@@ -97,6 +98,7 @@ const (
 
 func init() {
 	models.GravatarEnabledFn = IsGravatarEnabled
+	middleware.MFARequiredFn = IsMFARequired
 }
 
 // IsGravatarEnabled returns true when the admin has enabled Gravatar avatars.
@@ -348,6 +350,10 @@ func GetIMAPSettings() config.IMAPConfig {
 }
 
 // GetSystemSettings godoc
+// This endpoint needs no login, so it carries only what the login page and
+// the app shell need. Company address, VAT/CoC numbers, bank details and
+// invoice defaults are only available to admins via GET /admin/system.
+//
 // @Summary      Get public system settings (registration enabled, locale defaults)
 // @Tags         system
 // @Produce      json
@@ -369,18 +375,6 @@ func GetSystemSettings(c *gin.Context) {
 		"company_logo":                 all[settingCompanyLogo],
 		"company_logo_dark":            all[settingCompanyLogoDark],
 		"login_branding_enabled":       all[settingLoginBrandingEnabled] == "true",
-		"company_address":              all[settingCompanyAddress],
-		"company_city":                 all[settingCompanyCity],
-		"company_postal_code":          all[settingCompanyPostalCode],
-		"company_country":              all[settingCompanyCountry],
-		"company_vat_number":           all[settingCompanyVATNumber],
-		"company_coc_number":           all[settingCompanyCOCNumber],
-		"company_iban":                 all[settingCompanyIBAN],
-		"company_bic":                  all[settingCompanyBIC],
-		"company_payment_terms":        all[settingCompanyPaymentTerms],
-		"invoice_number_prefix":        all[settingInvoiceNumberPrefix],
-		"default_vat_rate":             all[settingDefaultVATRate],
-		"invoice_vat_exempt":           all[settingInvoiceVATExempt] == "true",
 		"mfa_required":                 all[settingMFARequired] == "true",
 		"mfa_remember_devices":         normalizeMFARememberDevicesPolicy(all[settingMFARememberDevices]),
 		"password_policy":              GetPasswordPolicy(),
@@ -542,6 +536,7 @@ func AdminUpdateSystemSettings(c *gin.Context) {
 			val = "true"
 		}
 		saveSetting(settingMFARequired, val)
+		middleware.InvalidateMFARequiredCache()
 	}
 	if req.MFARememberDevices != nil {
 		oldPolicy := GetMFARememberDevicesPolicy()
@@ -639,12 +634,14 @@ func AdminUpdateSystemSettings(c *gin.Context) {
 		saveSetting(settingCompanyName, *req.CompanyName)
 	}
 	if req.CompanyLogo != nil {
-		deleteOldUpload(loadAllSettings()[settingCompanyLogo], *req.CompanyLogo)
+		old := loadAllSettings()[settingCompanyLogo]
 		saveSetting(settingCompanyLogo, *req.CompanyLogo)
+		deleteOldUpload(old, *req.CompanyLogo)
 	}
 	if req.CompanyLogoDark != nil {
-		deleteOldUpload(loadAllSettings()[settingCompanyLogoDark], *req.CompanyLogoDark)
+		old := loadAllSettings()[settingCompanyLogoDark]
 		saveSetting(settingCompanyLogoDark, *req.CompanyLogoDark)
+		deleteOldUpload(old, *req.CompanyLogoDark)
 	}
 	if req.CompanyAddress != nil {
 		saveSetting(settingCompanyAddress, *req.CompanyAddress)

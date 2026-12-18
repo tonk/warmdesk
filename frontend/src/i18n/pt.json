@@ -900,7 +900,9 @@
     "trusted_expires": "Confiável até",
     "revoke_device_aria": "Revogar confiança para {name}",
     "revoke_all_devices": "Revogar todos os dispositivos confiáveis",
-    "revoke_all_confirm": "Revogar todos os dispositivos confiáveis? Terá de concluir o MFA em cada dispositivo no próximo início de sessão."
+    "revoke_all_confirm": "Revogar todos os dispositivos confiáveis? Terá de concluir o MFA em cada dispositivo no próximo início de sessão.",
+    "setup_required_notice": "O seu administrador exige a autenticação de dois fatores. Configure uma aplicação de autenticação abaixo para continuar a usar o WarmDesk.",
+    "disable_blocked_required": "A autenticação de dois fatores é obrigatória por decisão do seu administrador e não pode ser desativada."
   },
   "settings": {
     "title": "Configurações da conta",

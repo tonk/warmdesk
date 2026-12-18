@@ -394,7 +394,7 @@ func (h *PasskeyHandler) PasskeyLoginFinish(c *gin.Context) {
 		"access_token":  tokens.AccessToken,
 		"refresh_token": tokens.RefreshToken,
 	}
-	if IsMFARequired() {
+	if IsMFARequired() && !authenticatedUser.TOTPEnabled {
 		resp["mfa_setup_required"] = true
 	}
 	if authenticatedUser.MustChangePassword {

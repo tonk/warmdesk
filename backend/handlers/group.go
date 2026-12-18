@@ -211,9 +211,6 @@ func AdminUpdateGroup(c *gin.Context) {
 		updates["avatar"] = *req.Avatar
 	}
 	database.DB.Model(&g).Updates(updates)
-	if req.Avatar != nil {
-		deleteOldUpload(oldAvatar, *req.Avatar)
-	}
 	database.DB.First(&g, groupID)
 	if g.ConversationID != nil {
 		convUpdates := map[string]any{}
@@ -226,6 +223,10 @@ func AdminUpdateGroup(c *gin.Context) {
 		if len(convUpdates) > 0 {
 			database.DB.Model(&models.Conversation{}).Where("id = ?", *g.ConversationID).Updates(convUpdates)
 		}
+	}
+	// After the conversation update: it still pointed at the old avatar.
+	if req.Avatar != nil {
+		deleteOldUpload(oldAvatar, *req.Avatar)
 	}
 	c.JSON(http.StatusOK, g)
 }

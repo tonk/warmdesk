@@ -343,6 +343,9 @@
         <div v-else-if="passwordExpired" class="auth-error" style="margin-bottom:16px;padding:12px 16px;border-radius:6px">
           {{ $t('auth.password_expired') }}
         </div>
+        <div v-if="auth.mfaSetupRequired" class="auth-error" role="alert" style="margin-bottom:16px;padding:12px 16px;border-radius:6px">
+          {{ $t('mfa.setup_required_notice') }}
+        </div>
 
         <div class="settings-card" data-help-context="settings.password">
           <h2>{{ $t('auth.change_password') }}</h2>
@@ -377,7 +380,8 @@
           <!-- MFA enabled state -->
           <div v-if="auth.user?.totp_enabled">
             <div class="mfa-status mfa-status-on">{{ $t('mfa.enabled') }}</div>
-            <form @submit.prevent="disableMFA" style="margin-top:16px">
+            <p v-if="mfaRequiredBySystem" class="form-hint" style="margin-top:16px">{{ $t('mfa.disable_blocked_required') }}</p>
+            <form v-else @submit.prevent="disableMFA" style="margin-top:16px">
               <div class="form-group" style="max-width:320px">
                 <label class="form-label" for="mfa-disable-pw">{{ $t('mfa.disable_instructions') }}</label>
                 <input id="mfa-disable-pw" class="form-input" type="password" v-model="mfaDisablePassword" required :placeholder="$t('auth.password')" autocomplete="current-password" />
@@ -555,7 +559,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import { useSystemStore } from '@/stores/system'
@@ -576,6 +580,7 @@ import { useDateFormat } from '@/composables/useDateFormat'
 
 const isTauri = !!window.__TAURI_INTERNALS__
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 const ui = useUIStore()
 const { uploadFromInput } = useImageUpload()
@@ -738,7 +743,9 @@ onMounted(async () => {
     const { data } = await systemApi.getSettings()
     if (data.password_policy) passwordPolicy.value = data.password_policy
     mfaRememberPolicy.value = data.mfa_remember_devices || 'week_month'
+    mfaRequiredBySystem.value = data.mfa_required === true
   } catch {}
+  if (route.query.mfasetup === '1' || auth.mfaSetupRequired) tab.value = 'security'
   if (route.query.mustchange === '1') {
     mustChangePassword.value = true
     tab.value = 'security'
@@ -975,8 +982,11 @@ async function confirmMFAEnable() {
     await authApi.enableMFA(mfaEnableCode.value)
     mfaSetupData.value = null
     mfaEnableCode.value = ''
+    const wasRequired = auth.mfaSetupRequired
     await auth.fetchMe()
     ui.success($t('mfa.setup_success'))
+    // Setup was the only thing the app allowed: continue to the dashboard.
+    if (wasRequired && !auth.mfaSetupRequired) router.push('/')
   } catch (e) {
     ui.error(e.response?.data?.error || $t('mfa.invalid_code'))
   } finally {
@@ -992,7 +1002,9 @@ async function disableMFA() {
     await auth.fetchMe()
     ui.success($t('mfa.disable_success'))
   } catch (e) {
-    ui.error(e.response?.data?.error || 'Failed to disable MFA')
+    ui.error(e.response?.data?.code === 'mfa_required_by_admin'
+      ? $t('mfa.disable_blocked_required')
+      : (e.response?.data?.error || 'Failed to disable MFA'))
   } finally {
     mfaLoading.value = false
   }
@@ -1000,6 +1012,8 @@ async function disableMFA() {
 
 // Trusted devices
 const mfaRememberPolicy = ref('week_month')
+// The admin requires MFA for everyone: it cannot be switched off here.
+const mfaRequiredBySystem = ref(false)
 const trustedDevices = ref([])
 const trustedDevicesLoading = ref(false)
 

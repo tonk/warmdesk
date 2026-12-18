@@ -128,6 +128,12 @@ client.interceptors.response.use(
         }
       }
     }
+    // The admin switched on "MFA required" during this session: reload into
+    // Settings, where the router keeps the user until MFA is set up.
+    if (error.response?.status === 403 && error.response?.data?.code === 'mfa_setup_required' &&
+        window.location.pathname !== '/settings') {
+      window.location.href = '/settings?mfasetup=1'
+    }
     return Promise.reject(error)
   }
 )

@@ -864,7 +864,9 @@
     "trusted_expires": "Vertrouwd tot",
     "revoke_device_aria": "Vertrouwen intrekken voor {name}",
     "revoke_all_devices": "Alle vertrouwde apparaten intrekken",
-    "revoke_all_confirm": "Alle vertrouwde apparaten intrekken? U moet MFA opnieuw uitvoeren op elk apparaat bij de volgende aanmelding."
+    "revoke_all_confirm": "Alle vertrouwde apparaten intrekken? U moet MFA opnieuw uitvoeren op elk apparaat bij de volgende aanmelding.",
+    "setup_required_notice": "Je beheerder verplicht tweestapsverificatie. Stel hieronder een authenticator-app in om WarmDesk te kunnen blijven gebruiken.",
+    "disable_blocked_required": "Tweestapsverificatie is verplicht gesteld door je beheerder en kan niet worden uitgeschakeld."
   },
   "settings": {
     "title": "Accountinstellingen",

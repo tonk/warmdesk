@@ -900,7 +900,9 @@
     "trusted_expires": "Betrodd till",
     "revoke_device_aria": "Återkalla förtroende för {name}",
     "revoke_all_devices": "Återkalla alla betrodda enheter",
-    "revoke_all_confirm": "Återkalla alla betrodda enheter? Du måste genomföra MFA på varje enhet vid nästa inloggning."
+    "revoke_all_confirm": "Återkalla alla betrodda enheter? Du måste genomföra MFA på varje enhet vid nästa inloggning.",
+    "setup_required_notice": "Din administratör kräver tvåfaktorsautentisering. Konfigurera en autentiseringsapp nedan för att fortsätta använda WarmDesk.",
+    "disable_blocked_required": "Tvåfaktorsautentisering krävs av din administratör och kan inte stängas av."
   },
   "settings": {
     "title": "Kontoinställningar",

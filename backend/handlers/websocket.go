@@ -79,6 +79,10 @@ func (h *WSHandler) HandleWS(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 		return
 	}
+	if middleware.MFAEnrollmentMissing(claims.UserID) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "set up two-factor authentication first", "code": "mfa_setup_required"})
+		return
+	}
 
 	project, err := services.GetProjectBySlug(slug)
 	if err != nil {
@@ -135,6 +139,10 @@ func (h *WSHandler) HandleUserWS(c *gin.Context) {
 	}
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+		return
+	}
+	if middleware.MFAEnrollmentMissing(claims.UserID) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "set up two-factor authentication first", "code": "mfa_setup_required"})
 		return
 	}
 

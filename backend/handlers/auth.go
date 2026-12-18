@@ -211,7 +211,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		"access_token":  tokens.AccessToken,
 		"refresh_token": tokens.RefreshToken,
 	}
-	if IsMFARequired() {
+	if IsMFARequired() && !user.TOTPEnabled {
 		resp["mfa_setup_required"] = true
 	}
 	if isPasswordExpired(user) {
@@ -304,6 +304,7 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		return
 	}
 	user.CanViewReports = userCanViewReports(userID, user.GlobalRole, user.TimeTrackingViewer)
+	user.MFASetupRequired = IsMFARequired() && !user.TOTPEnabled
 	c.JSON(http.StatusOK, user)
 }
 
@@ -747,6 +748,10 @@ func (h *AuthHandler) MFADisable(c *gin.Context) {
 		return
 	}
 
+	if IsMFARequired() {
+		c.JSON(http.StatusForbidden, gin.H{"error": "two-factor authentication is required by the administrator", "code": "mfa_required_by_admin"})
+		return
+	}
 	database.DB.Model(&user).Updates(map[string]interface{}{
 		"totp_enabled": false,
 		"totp_secret":  "",
@@ -773,6 +778,15 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 	ip := c.ClientIP()
 	client := clientStr(c)
 	authLogRaw(ip, client, "password_reset_requested", 0, "", "email="+req.Email)
+	// Resolve the link base now: the gin context must not be used after the
+	// handler returns, and an untrusted Host must never end up in the mail.
+	linkBase, trusted := trustedBaseURL(c)
+	if !trusted {
+		log.Printf("WARNING: password reset for %q not sent: base_url is not set and Host %q is not in allowed_origins — set base_url (BASE_URL)", req.Email, c.Request.Host)
+		authLogRaw(ip, client, "password_reset_skipped", 0, "", "reason=untrusted_host")
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+		return
+	}
 	go func() {
 		var user models.User
 		if err := database.DB.Where("email = ?", strings.ToLower(req.Email)).First(&user).Error; err != nil {
@@ -795,7 +809,7 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 			"password_reset_expiry": expiry,
 		})
 
-		resetURL := fmt.Sprintf("%s/reset-password?token=%s", baseURL(c), token)
+		resetURL := fmt.Sprintf("%s/reset-password?token=%s", linkBase, token)
 		subject := "Reset your WarmDesk password"
 		plainBody := fmt.Sprintf(
 			"Hi %s,\n\nClick the link below to reset your WarmDesk password.\n"+

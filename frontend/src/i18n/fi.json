@@ -900,7 +900,9 @@
     "trusted_expires": "Luotettu asti",
     "revoke_device_aria": "Peruuta luottamus laitteelle {name}",
     "revoke_all_devices": "Peruuta kaikkien luotettujen laitteiden luottamus",
-    "revoke_all_confirm": "Peruutetaanko kaikkien luotettujen laitteiden luottamus? Sinun on suoritettava MFA jokaisella laitteella seuraavalla kirjautumisella."
+    "revoke_all_confirm": "Peruutetaanko kaikkien luotettujen laitteiden luottamus? Sinun on suoritettava MFA jokaisella laitteella seuraavalla kirjautumisella.",
+    "setup_required_notice": "Ylläpitäjäsi edellyttää kaksivaiheista tunnistautumista. Ota todennussovellus käyttöön alla jatkaaksesi WarmDeskin käyttöä.",
+    "disable_blocked_required": "Ylläpitäjäsi on määrännyt kaksivaiheisen tunnistautumisen pakolliseksi, eikä sitä voi poistaa käytöstä."
   },
   "settings": {
     "title": "Tilin asetukset",

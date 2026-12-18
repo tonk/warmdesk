@@ -2028,7 +2028,7 @@ Open User Settings by clicking your display name in the header.
 |Enter your current password and a new one. Active password requirements (minimum length, character classes) are listed beneath the new-password field.
 
 |*Two-factor authentication / MFA* (Security tab)
-|Enable TOTP by scanning the QR code with an authenticator app and confirming a 6-digit code. Once enabled you can disable it again by entering your password.
+|Enable TOTP by scanning the QR code with an authenticator app and confirming a 6-digit code. Once enabled you can disable it again by entering your password — unless your administrator requires MFA: then WarmDesk opens this tab after you sign in and keeps you there until MFA is set up, and it cannot be disabled.
 
 |*Trusted devices* (Security tab, shown once MFA is enabled)
 |After a successful MFA challenge you may skip MFA on that device for 7 or 30 days, if your administrator allows it. Manage or revoke trusted devices from this list.

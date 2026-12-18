@@ -864,7 +864,9 @@
     "trusted_expires": "Vertraut bis",
     "revoke_device_aria": "Vertrauen für {name} widerrufen",
     "revoke_all_devices": "Alle vertrauenswürdigen Geräte widerrufen",
-    "revoke_all_confirm": "Alle vertrauenswürdigen Geräte widerrufen? Sie müssen MFA bei der nächsten Anmeldung auf jedem Gerät erneut durchführen."
+    "revoke_all_confirm": "Alle vertrauenswürdigen Geräte widerrufen? Sie müssen MFA bei der nächsten Anmeldung auf jedem Gerät erneut durchführen.",
+    "setup_required_notice": "Ihr Administrator verlangt die Zwei-Faktor-Authentifizierung. Richten Sie unten eine Authenticator-App ein, um WarmDesk weiter zu nutzen.",
+    "disable_blocked_required": "Die Zwei-Faktor-Authentifizierung ist von Ihrem Administrator vorgeschrieben und kann nicht deaktiviert werden."
   },
   "settings": {
     "title": "Kontoeinstellungen",

@@ -900,7 +900,9 @@
     "trusted_expires": "Betroet indtil",
     "revoke_device_aria": "Tilbagekald tillid til {name}",
     "revoke_all_devices": "Tilbagekald alle betroede enheder",
-    "revoke_all_confirm": "Tilbagekald alle betroede enheder? Du skal gennemføre MFA på hver enhed ved næste login."
+    "revoke_all_confirm": "Tilbagekald alle betroede enheder? Du skal gennemføre MFA på hver enhed ved næste login.",
+    "setup_required_notice": "Din administrator kræver totrinsgodkendelse. Opsæt en godkendelsesapp nedenfor for at fortsætte med at bruge WarmDesk.",
+    "disable_blocked_required": "Totrinsgodkendelse er påkrævet af din administrator og kan ikke slås fra."
   },
   "settings": {
     "title": "Kontoindstillinger",

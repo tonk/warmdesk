@@ -864,7 +864,9 @@
     "trusted_expires": "Approuvé jusqu'au",
     "revoke_device_aria": "Révoquer la confiance pour {name}",
     "revoke_all_devices": "Révoquer tous les appareils de confiance",
-    "revoke_all_confirm": "Révoquer tous les appareils de confiance ? Vous devrez effectuer le MFA sur chaque appareil à la prochaine connexion."
+    "revoke_all_confirm": "Révoquer tous les appareils de confiance ? Vous devrez effectuer le MFA sur chaque appareil à la prochaine connexion.",
+    "setup_required_notice": "Votre administrateur exige l'authentification à deux facteurs. Configurez une application d'authentification ci-dessous pour continuer à utiliser WarmDesk.",
+    "disable_blocked_required": "L'authentification à deux facteurs est imposée par votre administrateur et ne peut pas être désactivée."
   },
   "settings": {
     "title": "Paramètres du compte",

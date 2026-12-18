@@ -63,6 +63,10 @@ router.beforeEach((to) => {
   const auth = useAuthStore()
   const system = useSystemStore()
   if (!to.meta.public && !auth.isLoggedIn) return '/login'
+  // Required MFA not set up yet: only Settings (security tab) is usable.
+  if (auth.isLoggedIn && auth.mfaSetupRequired && !to.meta.public && to.name !== 'settings') {
+    return { name: 'settings', query: { mfasetup: '1' } }
+  }
   if (system.isTimetrackingMode && to.path === '/') return '/time-tracking'
   if (system.isTicketsystemMode && /^\/(projects|chats|messages|time-tracking|reports|invoices)(\/|$)/.test(to.path)) return '/'
   if (system.isBoardMode && /^\/(time-tracking|reports|invoices|tickets|helpdesk|kb)(\/|$)|^\/customers\/[^/]+\/tickets/.test(to.path)) return '/'
