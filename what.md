@@ -1014,3 +1014,15 @@ Create an application that has all these features and requirements
 - Skip the addresses and keys of deleted projects when naming a new project
 - Refuse to start on a warmdesk.yaml that cannot be parsed
 - Refuse logo URLs that point outside the upload directory
+- Accept each TOTP code only once
+- Hide from the login response whether an account exists or is deactivated
+- Ask for the current password when the e-mail address changes
+- Make only one user admin when the first registrations race on an empty database
+- Encrypt SMTP/IMAP passwords and OAuth tokens in the database with a configurable secrets_key
+- Let administrators give API keys an expiry date, and expire the importer's temporary keys after a day
+- Time out outgoing mail after 60 seconds and limit concurrent SMTP sessions
+- Fail the metrics scrape on database errors and count current backup archives
+- Cut previews on characters instead of bytes
+- Require write access to add attachments, and current access to delete them
+- Hide the importer's password prompt, keep Trello credentials out of URLs and write Ryver dumps owner-only
+- Warn when warmdesk-timer gets the API key on the command line

@@ -15,15 +15,15 @@ enableEmoji = true
   # Social preview image (absolute URL built via absURL). Prefer ≥1200×630 PNG/JPEG for best crawler support.
   og_image = "images/logo-full.svg"
   # Release info — update both this and warmdesk-version in [markup.asciidocext.attributes] on each release
-  warmdesk_version = "v0.57.0"
+  warmdesk_version = "v0.58.0"
   release_date     = "2026-12-18"
   # Blog post slug for the current release (linked from the homepage "What's new" strip)
-  release_blog     = "blog/release-0.57.0/"
+  release_blog     = "blog/release-0.58.0/"
   # Release highlights shown in the "What's new" strip on the homepage (2-3 bullets)
   release_highlights = [
-    "**Signed git webhooks** — new webhooks get a secret of their own; unsigned requests are refused.",
-    "**No more duplicate mail tickets** — mails without a Message-ID and replies left in the inbox are imported once.",
-    "**Sturdier ticket changes** — status changes, approvals and SLA escalations are saved in one transaction.",
+    "**Encrypted mail passwords** — with `secrets_key` set, SMTP/IMAP passwords and OAuth tokens are encrypted, also in backups.",
+    "**Safer sign-in** — one-time codes work once, and changing your e-mail address asks for your password.",
+    "**Expiring API keys** — administrators can give API keys an expiry date.",
   ]
 
 [markup]
@@ -42,7 +42,7 @@ enableEmoji = true
       "source-highlighter" = "highlight.js"
       "sectanchors" = ""
       "sectlinks" = ""
-      "warmdesk-version" = "v0.57.0"
+      "warmdesk-version" = "v0.58.0"
 
   # Chroma off — fenced Markdown code stays plain <pre><code>; AsciiDoc uses hljs (see theme head).
   [markup.highlight]

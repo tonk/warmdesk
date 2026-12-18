@@ -1,0 +1,52 @@
+---
+title: "v0.58.0: encrypted mail passwords and safer sign-in"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "A new secrets_key encrypts mail passwords in the database and backups, and sign-in, attachments and the command-line tools are tightened."
+draft: false
+---
+:doctype: article
+:icons!:
+
+This release closes the last, low-severity findings of the backend security review.
+
+== Added
+
+=== Encrypted mail passwords
+
+The SMTP and IMAP passwords and the IMAP OAuth tokens used to be stored as plain text in the database, and so also in every backup.
+Set the new `secrets_key` (or `SECRETS_KEY`) to a random string of at least 32 characters, and WarmDesk encrypts them (AES-256-GCM).
+Passwords saved earlier are encrypted at the next start.
+
+[source,yaml]
+----
+secrets_key: "<output of: openssl rand -hex 32>"
+----
+
+Keep the key safe and apart from your backups. A backup restored on a server with another key, or without one, still works, but the mail passwords then read as empty and have to be entered again under *Admin → Settings*; the server log names them.
+Running several instances? They all need the same key, like `jwt_secret`.
+
+=== Expiring API keys
+
+Administrators can give a user's API key an expiry date (`expires_at` when creating it through the API); after that moment the key stops working.
+The migration importer uses this for the temporary keys it creates to post as the original authors: they now expire after a day, even when revoking them at the end of an import fails.
+
+== Fixed
+
+* *One-time codes work once.* A code from your authenticator app can no longer be used a second time within its 30-second window. If a login fails right after another one, wait for the next code.
+* *Login does not reveal accounts.* An unknown user name takes as long as a wrong password, and "account deactivated" is only shown after the correct password.
+* *Changing your e-mail address asks for your password*, because password-reset links go to that address.
+* *Only one first admin*, even when two people register at the same moment on a new server.
+* *Mail sending no longer hangs.* Outgoing mail gives up after 60 seconds and uses at most four connections at a time.
+* *Monitoring.* `/api/v1/metrics` answers `503` when the database fails, instead of reporting zeros, and counts the current backup archives.
+* *Attachments.* Adding a file needs write access; an uploader who lost access can no longer delete their file.
+* *Accented characters* are no longer cut in half in mail previews and shortened texts.
+* *Command-line tools.* The importer hides the password you type, Trello credentials stay out of URLs, debug dumps of private chats are readable by their owner only, and `warmdesk-timer --key` warns that the key shows up in the process list.
+
+== Upgrade
+
+Nothing to migrate: the new columns are added at the next start.
+
+* Set `secrets_key` (optional, recommended) and store it with care.
+* Going back to an older version after setting `secrets_key`: remove the key first and enter the mail passwords again — older versions would read the encrypted value as the password.
+* Scripts that change a user's own e-mail address through `PUT /api/v1/auth/me` must now send `current_password`.

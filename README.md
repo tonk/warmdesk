@@ -8,11 +8,11 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.57.0)
+## Latest release (v0.58.0)
 
-- **Signed git webhooks** — new GitHub, GitLab and Gitea/Forgejo webhooks get a secret of their own, and unsigned requests are refused.
-- **No more duplicate mail tickets** — mails without a Message-ID and replies left in the inbox are imported once.
-- **Sturdier ticket changes** — status changes, approvals and SLA escalations are saved in one transaction.
+- **Encrypted mail passwords** — set `secrets_key` and the SMTP/IMAP passwords and OAuth tokens are stored encrypted, also in backups.
+- **Safer sign-in** — one-time codes work once, login no longer reveals which accounts exist, and changing your e-mail address asks for your password.
+- **Expiring API keys** — administrators can give API keys an expiry date.
 
 ## Experiment
 
@@ -389,6 +389,7 @@ See [INSTALL.md](INSTALL.md) for full instructions including:
 - **Passkey sign-in** — register passkeys (Touch ID, Windows Hello, hardware security keys) in User Settings and sign in passwordlessly from the login page; uses WebAuthn discoverable credentials so no username is required before the authenticator prompt; browser-only (Tauri desktop excluded); your registered-passkey count is shown in Settings → Profile; the admin Users table has a Passkey column showing who has one registered, and admins can see and revoke any user's passkeys from Edit User
 - **Forgotten password** — users can request a password-reset link by email; link is valid for one hour; requires SMTP and `base_url` to be configured
 - **Two-factor authentication** — TOTP with an authenticator app per user, optional trusted devices; admins can require it for everyone, which keeps users without an authenticator app in *Settings → Security* until they set one up
+- **Encrypted mail secrets** — with `secrets_key` set, SMTP/IMAP passwords and OAuth tokens are encrypted in the database and backups
 - **Password policy** — admin-configurable minimum length, uppercase, lowercase, digit, and special-character requirements; enforced on registration, password change, and reset
 - **Require password change on next login** — admins can flag a user (from New User or Edit User) to be forced through a password change on their next login, via any auth method; a Generate/Copy password helper is available in both forms
 - **Admin panel** — a grouped, resizable menu with a bookmarkable address per section; manage all users (create, edit, assign projects, disable, delete) and all projects (including restoring deleted ones); live search on Users, Groups, Customers, and Projects tabs; inactive users hidden by default with a "Show inactive" toggle; toggle public registration on/off; configure global defaults (theme, locale, date format, timezone, font); configure SMTP email; set company name and logo; create, import, and restore backups (bundling the database with uploaded files, mergeable with a backup from another WarmDesk server); restrict API access to specific IPs or CIDR ranges

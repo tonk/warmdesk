@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.58.0 — 2026-12-18
+
+### Added
+- **Encrypted mail passwords** — the new `secrets_key` setting (`SECRETS_KEY`, at least 32 characters) encrypts the SMTP and IMAP passwords and the IMAP OAuth tokens in the database, so a database dump or backup alone no longer reveals them. Values saved earlier are encrypted at the next start. Keep the key with care: a backup restored on a server with another key (or none) works, but those passwords then have to be entered again under *Admin → Settings*. Multi-instance deployments need the same key on every instance.
+- **Expiring API keys** — administrators can give a user's API key an `expires_at`; after that moment the key stops working. The migration importer gives its temporary per-author keys a 24-hour expiry, so they no longer stay valid when revoking them at the end of an import fails.
+
+### Fixed
+- **One-time codes are really one-time** — a TOTP code can no longer be used a second time within its 30-second window.
+- **Login no longer reveals accounts** — an unknown user name takes as long as a wrong password, and "account deactivated" is only shown after the correct password.
+- **Changing your e-mail address asks for your password** — password-reset links go to that address, so *Settings* now asks for your current password when you change it.
+- **Only one first admin** — two registrations at the same moment on an empty database no longer both become administrator.
+- **Hanging mail server** — outgoing mail now gives up after 60 seconds and uses at most four connections at a time; a mail server that stopped answering used to tie up the server's mail sending for good.
+- **Monitoring** — `/api/v1/metrics` answers `503` when the database fails instead of reporting zeros, and `warmdesk_backup_files_total` now counts current backup archives.
+- **Accented characters in previews** — mail previews and shortened texts no longer cut a character in half.
+- **Attachments** — adding a file now needs write access (project members, not viewers, for cards; the author for comments and messages), and an uploader who lost access can no longer delete their file.
+- **Command-line tools** — the importer no longer shows the password you type, Trello credentials are no longer sent in the URL, debug dumps of private chats are readable by their owner only, and `warmdesk-timer --key` warns that the key is visible to other users.
+
+### Changed
+- Passwords set by an administrator are hashed with the same cost factor (12) as all other passwords.
+
 ## v0.57.0 — 2026-12-18
 
 ### Added
