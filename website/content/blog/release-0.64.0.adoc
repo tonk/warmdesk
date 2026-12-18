@@ -1,0 +1,49 @@
+---
+title: "v0.64.0: guest links for calls"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "Invite someone without a WarmDesk account into a group call with a link, and decide per guest whether they may use the call chat."
+draft: false
+---
+:doctype: article
+:icons!:
+
+Until now everyone in a WarmDesk call needed an account.
+This release lets you invite an outsider into a group call with a *guest link*, without creating an account for them.
+
+== Added
+
+=== Guest links
+
+In a running group call, the new *link* button in the controls bar creates a link and copies it.
+It is valid for 24 hours and can be revoked.
+The guest opens it, types a name and joins with camera and microphone.
+
+A guest sees and hears the call and nothing else: no conversations, no boards, no member list, no session.
+Behind the link is a LiveKit token for that one conversation's room under a throwaway identity.
+Only a hash of the link's token is stored, and the public endpoints are rate limited and logged.
+
+=== Chat, per guest
+
+The link button's popover has an *Allow this guest to use the call chat* checkbox.
+It is off by default and resets after every link, so you decide per invited person: create one link per guest.
+Chat runs over the LiveKit data channel and shows in the call chat sidebar; it is not stored and ends with the call.
+LiveKit itself withholds the permission from guests without it.
+
+=== Knowing who is who
+
+Guests type their own name, so WarmDesk never takes it at face value.
+Every guest carries a *Guest* badge, also when they type a colleague's name, and guests with the same name are numbered: `Gwen (1) · Guest`, `Gwen (2) · Guest`.
+
+== Fixed
+
+In the browser, a logged-out visitor opening `/register`, `/forgot-password` or `/reset-password` was sent to the login page by the startup session check.
+Those pages, and the new guest page, now stay where they are.
+The fix is in code the desktop app shares; it has been tested in the browser but not yet in a desktop build.
+
+== Upgrade
+
+Nothing to configure beyond LiveKit, which group calls already need, and a trusted address for the link: set `base_url` (or open WarmDesk through a host listed in `allowed_origins`), otherwise creating a link fails.
+Guests must be able to reach your LiveKit server from the internet.
+A 1:1 call is a direct peer-to-peer call and cannot take a guest; use a group conversation.
+The database gets one new table, `call_guest_links`, on first start.

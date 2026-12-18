@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.64.0 — 2026-12-18
+
+### Added
+- **Guest links for calls** — someone without a WarmDesk account can join a group call: in a running group call, the new *link* button creates a link (valid for 24 hours) that is copied to the clipboard. The guest opens it, types a name and joins with camera and microphone, and reaches nothing else in WarmDesk. Links can be revoked (`DELETE /conversations/:id/guest-links/:linkId`), are stored as a hash, and the public endpoints are rate limited and logged.
+- **Chat for guests, per link** — the link button's popover has an *Allow this guest to use the call chat* checkbox (off by default, reset after every link), so you decide per invited person. Chat runs over the LiveKit data channel, shows in the call chat sidebar with a *Guest* badge and is not stored; LiveKit itself withholds the permission from guests without it.
+- **Clear guest names** — guests type their own name, are always shown with a *Guest* badge (also when they type a colleague's name) and guests with the same name are numbered. Calls now also carry the members' display names, so guests see who is who.
+
+### Fixed
+- **Public pages redirected to the login page** — in the browser, a logged-out visitor opening `/register`, `/forgot-password` or `/reset-password` was sent to `/login` by the startup session check. Those pages (and the new guest page) now stay put. This touches `api/client.js`, which the desktop app shares; it has been tested in the browser but not yet in a Tauri desktop build.
+
 ## v0.63.0 — 2026-12-18
 
 ### Added

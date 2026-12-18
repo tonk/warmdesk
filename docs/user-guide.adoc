@@ -1,5 +1,5 @@
 = WarmDesk — User Guide
-:revnumber: v0.63.0
+:revnumber: v0.64.0
 :revdate: 2026-12-18
 Ton Kersten <tonk@smartowl.nl>
 ifdef::backend-pdf[]
@@ -886,6 +886,23 @@ While in any call, click the *+* button (add person icon) in the bottom controls
 * Click *Invite*. Each selected user receives a real-time popup with a *Join* button.
 * If you are currently in a *1:1 call*, inviting someone automatically upgrades the call to a LiveKit group room. Your existing call partner also receives the join popup.
 * Invitations are send-and-forget: users who are offline or decline simply don't appear in the room.
+
+==== Inviting someone without an account (guest link)
+
+Someone who has no WarmDesk account can join a *group* call through a guest link.
+
+. While you are in a group call, click the *link* button in the bottom controls bar.
+. Tick *Allow this guest to use the call chat* if the guest may type in the call. It is off by default and resets after every link.
+. Click *Copy link* and send the link to your guest. It is valid for 24 hours.
+
+The guest opens the link, types a name and joins with camera and microphone.
+A guest sees and hears the call, and nothing else in WarmDesk: no conversations, no boards, no member list.
+
+Guests are always shown with a *Guest* badge, also when they type the name of a colleague, and guests with the same name are numbered (`Gwen (1) · Guest`, `Gwen (2) · Guest`).
+With chat allowed, messages between the guest and the members appear in the call chat sidebar; they are not stored and are gone when the call ends.
+Create one link per guest, so you can decide per person whether they may chat.
+
+NOTE: Guest links work in group conversations, which use LiveKit. A 1:1 call uses a direct peer-to-peer connection and cannot take a guest; invite a third person or use a group conversation instead.
 
 === Teams tab
 

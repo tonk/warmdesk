@@ -1033,3 +1033,11 @@ Create an application that has all these features and requirements
 - Offer a Travel PDF with a page per month with travel, next to the year overview only
 - Show the net difference (net booked minus the norm) in the Norm overview and its PDF
 - Show the booked and net booked time and the net difference in the Travel overview and its PDF
+- Let someone without an account join a group call through an expiring guest link, created from the call controls
+- Store only the hash of a guest link's token and allow revoking it
+- Give guests a throwaway LiveKit identity limited to the one conversation's room
+- Choose per guest link whether the guest may use the in-call chat, off by default
+- Relay in-call chat between guests and members over the LiveKit data channel, shown in the call chat sidebar
+- Badge every guest in a call and number guests that chose the same name
+- Put the member's display name in LiveKit tokens so guests can label participants
+- Keep logged-out visitors on public pages (register, forgot/reset password, guest call) instead of redirecting them to login

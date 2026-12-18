@@ -1,5 +1,5 @@
 = WarmDesk — Administrator Guide
-:revnumber: v0.63.0
+:revnumber: v0.64.0
 :revdate: 2026-12-18
 Ton Kersten <tonk@smartowl.nl>
 ifdef::backend-pdf[]
@@ -1666,7 +1666,7 @@ This setting takes effect immediately for all open sessions without a page reloa
 
 === Group video calls (LiveKit)
 
-WarmDesk uses LiveKit for group video calls in DM group conversations with 3+ members.
+WarmDesk uses LiveKit for group video calls in DM group conversations.
 
 Set these server values in `warmdesk.yaml` (or env vars) and restart the service:
 
@@ -1678,6 +1678,17 @@ livekit_api_secret: "your-secret"
 ----
 
 Without these values, 1:1 WebRTC calls still work, but group video shows an in-app "not configured" banner.
+
+==== Guest links
+
+Members can invite people without an account into a group call with a *guest link* (call controls → link button).
+The guest gets a LiveKit token for that one conversation's room under a throwaway identity, valid for at most six hours and never longer than the link; no WarmDesk session is created.
+
+* Links expire after 24 hours (a member can pick up to 7 days through the API) and can be revoked (`DELETE /api/v1/conversations/:id/guest-links/:linkId`). Only a hash of the token is stored (table `call_guest_links`).
+* Chat for guests is a per-link choice made by the member, off by default. It is enforced by LiveKit through the token's `canPublishData` permission.
+* The link is built from `base_url`, or from the request host when that is one of `allowed_origins` or a loopback name. Without a trusted address, creating a link fails with `base_url_not_configured` — set `base_url`.
+* The public endpoints (`/api/v1/guest/call/:token` and `/join`) are rate limited to 30 requests per 15 minutes per IP. Creating, revoking and joining are written to the auth log (`call_guest_link_created`, `call_guest_link_revoked`, `call_guest_joined`).
+* Guest links need no extra configuration beyond LiveKit itself, but guests must be able to reach your LiveKit server (`livekit_url`) from the internet.
 
 === TURN server (1:1 calls)
 
