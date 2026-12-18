@@ -398,7 +398,7 @@ A *norm day* is a Monday–Friday that is not one of your holiday entries, and t
 
 image::../../images/screenshots/28-time-overview-norm.png[Norm overview: hours per month against the norm, 900]
 
-*Norm* shows per month the norm, the hours worked (with the travel part, the declarable part of that travel, and the kilometres of all entries in the month), sick and vacation hours, the total booked and the difference, plus the figures up to today and what is planned after it, and the number of vacation days booked in the year. The *PDF* button downloads this overview as a PDF.
+*Norm* shows per month the norm, the hours worked (with the travel part, the declarable part of that travel, and the kilometres of all entries in the month), sick and vacation hours, the total booked and the difference, plus the figures up to today and what is planned after it, and the number of vacation days booked in the year. The *PDF* button downloads this overview as a PDF; *Export options* next to it sets the PDF font, language and page numbers (shared with the *Report* tab).
 
 image::../../images/screenshots/29-time-overview-checks.png[Checks overview: findings per type, 900]
 
@@ -406,7 +406,7 @@ image::../../images/screenshots/29-time-overview-checks.png[Checks overview: fin
 
 image::../../images/screenshots/30-time-overview-travel.png[Travel overview: time and kilometres per route, 900]
 
-*Travel* splits travel time into your own time (the project's undeclarable minutes) and declarable time, and adds up the kilometres per month, direction, customer and route. The kilometres include every entry with a distance, also a work entry; only the travel entries count towards the travel time and days. The *PDF* button downloads this overview as a PDF too. Direction and route come from the description: write travel as `<route> - Heen` and `<route> - Terug`.
+*Travel* splits travel time into your own time (the project's undeclarable minutes) and declarable time, and adds up the kilometres per month, direction, customer and route. The kilometres include every entry with a distance, also a work entry; only the travel entries count towards the travel time and days. The *PDF* button downloads this overview as a PDF too, starting with the odometer readings and the business/private split. Distances are labelled in the unit chosen in *Settings* (km or miles). Direction and route come from the description: write travel as `<route> - Heen` and `<route> - Terug`.
 
 image::../../images/screenshots/31-time-overview-vacation.png[Vacation overview: balance and carry-over, 900]
 

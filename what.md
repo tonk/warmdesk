@@ -991,3 +991,12 @@ Create an application that has all these features and requirements
 - Add odometer start and end readings per year to the Travel overview and show total, business and private kilometres
 - Add a setting to count the distance of all entries as business kilometres instead of the entries categorized as travel only
 - Say "Vacation days booked" instead of "Vacation days" in the norm line of the Overview tab, on screen and in the PDF, in all 12 languages
+- Show the odometer readings and the total, business and private distance at the top of the Travel overview PDF
+- Add an Export options menu (font, language, page numbers) to the Overview tab, shared with the Report tab
+- Label distances in miles in the Overview tab and its PDFs for users who use miles
+- Use your own language for PDF and XLSX exports set to "Auto (UI language)" instead of English
+- Apply "Show page numbers" to the grid and chart PDFs too
+- Serve attachments only through the access-checked download and sandbox files under /uploads
+- End other sessions when the password is changed or reset, or the account is deactivated
+- Only thread an email reply onto a ticket the sender belongs to
+- Log a warning when proxy headers arrive from an address outside trusted_proxies

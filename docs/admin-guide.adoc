@@ -1,5 +1,5 @@
 = WarmDesk — Administrator Guide
-:revnumber: v0.54.1
+:revnumber: v0.55.0
 :revdate: 2026-12-18
 Ton Kersten <tonk@smartowl.nl>
 ifdef::backend-pdf[]
@@ -374,7 +374,7 @@ When the proxy runs on the same host as WarmDesk, set in `warmdesk.yaml`:
 trusted_proxies: "127.0.0.1"
 ----
 
-Both templates forward `X-Forwarded-For`; without `trusted_proxies`, auth logs and rate limiting record every client as `127.0.0.1`.
+Both templates forward `X-Forwarded-For`; without `trusted_proxies`, auth logs and rate limiting record every client as `127.0.0.1` — every user then shares one login rate-limit bucket. The server logs a one-time warning when proxy headers arrive from an address that is not in `trusted_proxies`.
 
 === Nginx (`deploy/nginx.conf`)
 

@@ -1,5 +1,5 @@
 = WarmDesk — User Guide
-:revnumber: v0.54.1
+:revnumber: v0.55.0
 :revdate: 2026-12-18
 Ton Kersten <tonk@smartowl.nl>
 ifdef::backend-pdf[]

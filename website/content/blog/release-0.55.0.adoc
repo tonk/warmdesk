@@ -1,0 +1,45 @@
+---
+title: "v0.55.0: security fixes, better overview PDFs and miles"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "A round of security fixes, overview PDFs that follow your export options and show the odometer readings, and miles in the Overview tab."
+draft: false
+---
+:doctype: article
+:icons!:
+
+This release fixes a set of security issues found in a review of the backend, and makes the time-tracking Overview PDFs complete.
+
+== Security
+
+* Files under `/uploads` are served without login only when they are avatars or logos; attachments always go through the download that checks your access. Uploaded SVG images can no longer run script when opened directly.
+* Ticket attachments follow the same rules as the ticket: helpdesk access is required, and customer users never get attachments of internal notes, problem tickets or inbox tickets.
+* Changing or resetting a password, or deactivating an account, ends the user's other sessions. After changing your own password you stay signed in.
+* The IP allowlist also covers API keys sent as `Authorization: ApiKey …`, and no longer switches off on a database error.
+* An email reply is only added to an existing ticket when the sender belongs to it; otherwise it becomes a new ticket. Ticket titles can no longer inject headers into outgoing mail.
+* Link previews and the image proxy check every connection, redirects included, and the HTTP server limits how long a client may take to send its headers.
+* The WebSocket server can no longer be crashed by a slow client.
+
+== Fixed
+
+* Gitea, GitHub and GitLab webhooks created since tokens are stored hashed work again.
+* Registration can be switched off on MySQL and MariaDB.
+* The *Auto (UI language)* PDF language now gives your own language instead of English, in every PDF and XLSX export.
+
+== Overview PDFs
+
+The Norm and Travel PDFs of the *Overview* tab now follow the PDF export options: font, language and page numbers. An *Export options* menu next to their *PDF* button sets them, and the choice is shared with the *Report* tab.
+
+The Travel PDF opens with the odometer readings on 1 January and 31 December, the distance driven in total and the business and private parts, just like the top of the *Travel* tab.
+
+== Miles
+
+With *Settings → Distance unit* set to miles, the Overview tab and its PDFs label distances in miles, in all 12 languages. Distances are stored as you enter them, so only the labels change.
+
+== Upgrade
+
+Nothing to migrate: the new columns are added automatically on the next start.
+
+* After the upgrade, changing your password signs you out on your other devices.
+* Users without helpdesk access can no longer download ticket attachments.
+* Behind a reverse proxy, check that `trusted_proxies` is set: the server now logs a warning when it is not.

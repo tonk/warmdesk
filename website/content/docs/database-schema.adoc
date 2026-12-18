@@ -114,6 +114,7 @@ constants in `handlers/system.go`.
 |`password_reset_token` |VARCHAR(64) |nullable, index |Never serialized (`json:"-"`)
 |`password_reset_expiry` |TIMESTAMP |nullable |Never serialized (`json:"-"`)
 |`password_changed_at` |TIMESTAMP |nullable |
+|`token_version` |INT |not null, default 0 |Embedded in refresh tokens; bumped on password change/reset and deactivation to end all sessions. Never serialized (`json:"-"`)
 |`must_change_password` |BOOLEAN |default false |Force password reset on next login
 |===
 
@@ -973,7 +974,7 @@ Polymorphic file table — one row per uploaded file, regardless of where it is 
 |`owner_id` |BIGINT |not null, index(`idx_attach_owner`) |PK of the owning row
 |`uploader_id` |BIGINT |not null |
 |`filename` |VARCHAR(255) |not null |Original filename as uploaded
-|`stored_name` |VARCHAR(255) |not null |Randomised hex name on disk; never serialized (`json:"-"`) — there is no separate `original_name` column, `filename` already holds it
+|`stored_name` |VARCHAR(255) |not null, index |Randomised hex name on disk; never serialized (`json:"-"`) — there is no separate `original_name` column, `filename` already holds it
 |`mime_type` |VARCHAR(100) |nullable |Detected server-side from file content
 |`size_bytes` |BIGINT | |Bytes; column is `size_bytes`, not `size`
 |===

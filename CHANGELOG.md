@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.55.0 — 2026-12-18
+
+### Added
+- **Odometer readings in the Travel overview PDF** — the PDF now opens with the same figures as the top of the *Travel* tab: the odometer reading on 1 January and on 31 December, the distance driven in total, the business part and the private part. A missing reading shows "–"; a negative private distance is printed in red with the same warning as on screen.
+- **Export options on the Overview tab** — an *Export options* menu next to the *PDF* button of the Norm and Travel overviews sets the PDF font, the PDF language and whether page numbers are shown. These are the same options as on the *Report* tab: a choice made in one place applies to both.
+- **Miles in the Overview tab** — with *Settings → Distance unit* set to miles, the Overview tab and its PDFs label distances in miles (column headers, odometer readings, business and private distance, warnings) in all 12 languages. Distances are stored as you enter them, so only the labels change.
+- **Warning for a reverse proxy without `trusted_proxies`** — when requests arrive with `X-Forwarded-For` from an address not listed in `trusted_proxies`, the server logs a one-time warning: all users then share the proxy's IP, and with it one login rate-limit bucket.
+
+### Fixed
+- **Overview PDFs ignored the PDF export options** — they always used the interface font and language and always printed page numbers.
+- **"Auto (UI language)" produced English PDFs** — every PDF and XLSX export with the default language option came out in English. *Auto* (and a missing `lang`) now uses your own language, then the system default language.
+- **Page numbers in the grid and chart PDFs** — *Show page numbers* now also applies to the time-sheet grid PDF and the report chart PDF.
+- **Security: files under `/uploads` were reachable without permission checks** — attachments are now only served through the access-checked download, and user-uploaded SVG images can no longer run script when opened directly.
+- **Security: ticket attachments** — users without helpdesk access can no longer download ticket attachments, and customer users no longer get attachments of internal notes, problem tickets or inbox tickets.
+- **Security: sessions survive a password change** — changing or resetting the password, an administrator setting a password, or deactivating an account now ends the user's other sessions; a deactivated user can no longer refresh their session. Your current session stays signed in after changing your own password.
+- **Security: IP allowlist** — API keys sent as `Authorization: ApiKey …` are now checked against the allowlist too, and a database error no longer switches the allowlist off.
+- **Security: replies by email** — an incoming reply is only added to an existing ticket when the sender belongs to it (the original sender, a contact or user of the ticket's customer, or an administrator); otherwise it becomes a new ticket. A reply that cannot be stored stays in the inbox and is retried instead of being lost.
+- **Security: email header injection** — ticket titles and threading headers can no longer add extra headers (such as `Bcc:`) to outgoing mail.
+- **Security: link previews and the image proxy** could follow a redirect to an internal address; every connection, redirects included, is now checked.
+- **Security: HTTP server timeouts** — slow clients can no longer hold connections open indefinitely while sending headers.
+- **Gitea, GitHub and GitLab webhooks** created since tokens are stored hashed always answered 401; they work again, and signatures are verified against the webhook token.
+- **Registration could not be switched off on MySQL/MariaDB.**
+- **WebSocket server stability** — a slow client could crash the server or make a project's live updates hang; idle connections no longer leak memory.
+- **Dependencies** — updated `go-openapi/swag` (GO-2026-7138) and `golang.org/x/net` (GO-2026-7051).
+
 ## v0.54.1 — 2026-12-18
 
 ### Fixed

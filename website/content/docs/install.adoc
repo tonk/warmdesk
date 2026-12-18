@@ -237,7 +237,7 @@ The template uses a *dedicated location block* for `/api/v1/ws` with hardcoded `
 A separate `location /` block handles regular HTTP traffic without forwarding upgrade headers (prevents h2c smuggling).
 It also sets `client_max_body_size 25m` to match WarmDesk's default upload limit (`max_upload_mb`).
 
-When the proxy runs on the same host as WarmDesk, set `trusted_proxies: "127.0.0.1"` in `warmdesk.yaml` so auth logs and rate limiting use the real client IP from `X-Forwarded-For`.
+When the proxy runs on the same host as WarmDesk, set `trusted_proxies: "127.0.0.1"` in `warmdesk.yaml` so auth logs and rate limiting use the real client IP from `X-Forwarded-For`. The server logs a one-time warning when proxy headers arrive from an address that is not listed.
 
 == Reverse proxy (Apache)
 

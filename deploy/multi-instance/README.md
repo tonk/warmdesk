@@ -87,7 +87,8 @@ if one app node goes down.
    `upstream warmdesk_backend` block with your actual 3 hostnames/addresses,
    and set `trusted_proxies` in `warmdesk.yaml` to the load balancer's address
    so real client IPs are logged and rate-limited correctly instead of the
-   LB's own IP.
+   LB's own IP. Each instance logs a one-time warning when proxy headers
+   arrive from an address that is not in `trusted_proxies`.
 
 7. **Scheduled backups — enable on exactly one instance.** `backup_schedule`
    is a runtime system setting (Admin → Backup / Restore), not a YAML key, so
