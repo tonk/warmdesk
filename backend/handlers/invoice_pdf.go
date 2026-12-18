@@ -435,7 +435,7 @@ func GetInvoicePDF(c *gin.Context) {
 	if fam, ok := pdfFontFromParam(c.Query("font")); ok {
 		fontFamily = fam
 	}
-	lang := c.Query("lang")
+	lang := pdfLang(c)
 	distanceUnit := c.DefaultQuery("distance_unit", "km")
 
 	pdfBytes, err := buildInvoicePDF(invoice, lang, fontFamily, distanceUnit)

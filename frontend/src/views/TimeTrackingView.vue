@@ -1522,6 +1522,7 @@ import { entryUndeclMins, rowDeclarableMins } from '@/utils/timeTrackingUndecl'
 import { slotCoverageOnWeekday, slotDayTypeMatches } from '@/utils/contractSlotPreview'
 import { parseMacroTimeInput, parseTimeNotationMinutes } from '@/utils/timeMacroInput'
 import { filterProjectsForCustomer } from '@/utils/projectFilter'
+import { usePdfExportOptions } from '@/composables/usePdfExportOptions'
 
 Chart.register(...registerables)
 
@@ -1622,18 +1623,14 @@ function onUserChange() {
 }
 
 // ── PDF export options ────────────────────────────────────────────────────
-const pdfFont = ref(localStorage.getItem('timeTracking.pdfFont') || 'inter')
-watch(pdfFont, v => localStorage.setItem('timeTracking.pdfFont', v))
-const pdfLang = ref(localStorage.getItem('timeTracking.pdfLang') || 'auto')
-watch(pdfLang, v => localStorage.setItem('timeTracking.pdfLang', v))
+// Font, language and page numbers are shared with the Overview tab's PDFs.
+const { pdfFont, pdfLang, pdfShowPageNumbers } = usePdfExportOptions()
 const pdfPageBreak = ref(localStorage.getItem('timeTracking.pdfPageBreak') === '1')
 watch(pdfPageBreak, v => localStorage.setItem('timeTracking.pdfPageBreak', v ? '1' : '0'))
 const pdfShowAbbr = ref(localStorage.getItem('timeTracking.pdfShowAbbr') === '1')
 watch(pdfShowAbbr, v => localStorage.setItem('timeTracking.pdfShowAbbr', v ? '1' : '0'))
 const pdfShowCosts = ref(localStorage.getItem('timeTracking.pdfShowCosts') === '1')
 watch(pdfShowCosts, v => localStorage.setItem('timeTracking.pdfShowCosts', v ? '1' : '0'))
-const pdfShowPageNumbers = ref(localStorage.getItem('timeTracking.pdfShowPageNumbers') !== '0')
-watch(pdfShowPageNumbers, v => localStorage.setItem('timeTracking.pdfShowPageNumbers', v ? '1' : '0'))
 const pdfShowUndeclarable = ref(localStorage.getItem('timeTracking.pdfShowUndeclarable') !== '0')
 watch(pdfShowUndeclarable, v => localStorage.setItem('timeTracking.pdfShowUndeclarable', v ? '1' : '0'))
 const pdfShowUndeclarableRow = ref(localStorage.getItem('timeTracking.pdfShowUndeclarableRow') === '1')
@@ -5296,7 +5293,7 @@ function openGridPdf() {
 async function exportGridPDFFromPanel() {
   gridPdfOpen.value = false
   try {
-    const params = { grid: gridPdfType.value, font: pdfFont.value, lang: pdfLang.value }
+    const params = { grid: gridPdfType.value, font: pdfFont.value, lang: pdfLang.value, show_page_numbers: pdfShowPageNumbers.value ? '1' : '0' }
     let slug
     if (gridPdfType.value === 'week') {
       params.year = gridPdfWeekYear.value
@@ -5323,7 +5320,7 @@ async function exportGridPDFFromPanel() {
 async function exportGridPDF(gridType) {
   try {
     const d = new Date(weekDays.value[0].iso)
-    const params = { grid: gridType, font: pdfFont.value, lang: pdfLang.value }
+    const params = { grid: gridType, font: pdfFont.value, lang: pdfLang.value, show_page_numbers: pdfShowPageNumbers.value ? '1' : '0' }
     if (gridType === 'week') {
       params.start_date = weekDays.value[0].iso
     } else if (gridType === 'month') {
@@ -5391,6 +5388,7 @@ async function exportReportChartPDF() {
     params.chart_basis = reportChartBasis.value
     params.font = pdfFont.value
     params.lang = pdfLang.value
+    params.show_page_numbers = pdfShowPageNumbers.value ? '1' : '0'
     const data = await timeEntriesApi.reportChartPDF(params)
     const slug = report.value.period_label.replace(/\s+/g, '-').toLowerCase()
     await triggerDownload(data, `time-tracking-chart-${slug}.pdf`, 'application/pdf')

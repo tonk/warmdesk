@@ -16,16 +16,16 @@
         <input id="ovs-carry" v-model="form.carry_over_hours" class="ov-input" type="number" min="-2000" max="2000" step="0.25" />
       </div>
       <div class="ov-field">
-        <label for="ovs-odo-start">{{ $t('timeOverview.odometer_start_label', { year }) }}</label>
+        <label for="ovs-odo-start">{{ $t('timeOverview.odometer_start_label', { year, unit }) }}</label>
         <input id="ovs-odo-start" v-model="form.odometer_start" class="ov-input" type="number" min="0" max="100000000" step="0.1" />
       </div>
       <div class="ov-field">
-        <label for="ovs-odo-end">{{ $t('timeOverview.odometer_end_label', { year }) }}</label>
+        <label for="ovs-odo-end">{{ $t('timeOverview.odometer_end_label', { year, unit }) }}</label>
         <input id="ovs-odo-end" v-model="form.odometer_end" class="ov-input" type="number" min="0" max="100000000" step="0.1" />
       </div>
       <div class="ov-field ov-check">
         <input id="ovs-odo-all" v-model="form.business_km_all_entries" type="checkbox" />
-        <label for="ovs-odo-all">{{ $t('timeOverview.odometer_all_entries') }}</label>
+        <label for="ovs-odo-all">{{ $t(distanceKey('odometer_all_entries', unit)) }}</label>
       </div>
 
       <fieldset class="ovs-cats">
@@ -55,9 +55,15 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import { useUIStore } from '@/stores/ui'
 import { timeEntriesApi } from '@/api/timeEntries'
 import { timerApi } from '@/api/timer'
+import { distanceKey } from '@/utils/timeOverviewFormat'
 import './overview.css'
 
-const props = defineProps({ year: { type: Number, required: true }, userId: { type: Number, default: 0 } })
+const props = defineProps({
+  year: { type: Number, required: true },
+  userId: { type: Number, default: 0 },
+  // Distance unit label ('km' | 'mi') of the odometer fields.
+  unit: { type: String, default: 'km' },
+})
 const emit = defineEmits(['close', 'saved'])
 const { t } = useI18n()
 const ui = useUIStore()

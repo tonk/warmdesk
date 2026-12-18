@@ -220,7 +220,7 @@ func GetTimeEntryReportChartPDF(c *gin.Context) {
 	if fam, ok := pdfFontFromParam(c.Query("font")); ok {
 		fontFamily = fam
 	}
-	tr := pdfI18nFromLang(c.Query("lang"))
+	tr := pdfI18nFromLang(pdfLang(c))
 
 	var employeeName string
 	if targetUserID == 0 {

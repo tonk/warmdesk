@@ -213,8 +213,8 @@ func GetTicketReportPDF(c *gin.Context) {
 	if fam, ok := pdfFontFromParam(c.Query("font")); ok {
 		fontFamily = fam
 	}
-	tr := ticketReportI18nFor(c.Query("lang"))
-	generated := pdfI18nFromLang(c.Query("lang"))
+	tr := ticketReportI18nFor(pdfLang(c))
+	generated := pdfI18nFromLang(pdfLang(c))
 
 	pdf := gofpdf.New("P", "mm", "A4", "")
 	pdf.AliasNbPages("{nb}")
@@ -351,7 +351,7 @@ func GetTicketReportXLSX(c *gin.Context) {
 		c.JSON(status, gin.H{"error": msg})
 		return
 	}
-	tr := ticketReportI18nFor(c.Query("lang"))
+	tr := ticketReportI18nFor(pdfLang(c))
 
 	f := excelize.NewFile()
 	defer f.Close()

@@ -18,6 +18,8 @@ vi.mock('@/api/client', () => ({ triggerDownload: vi.fn() }))
 
 import { timeEntriesApi } from '@/api/timeEntries'
 import { triggerDownload } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
+import { usePdfExportOptions, _resetPdfExportOptions } from '@/composables/usePdfExportOptions'
 import OverviewTab from '../OverviewTab.vue'
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
@@ -37,6 +39,8 @@ const norm = {
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
+  localStorage.clear()
+  _resetPdfExportOptions()
   timeEntriesApi.overviewNorm.mockResolvedValue({ data: norm })
   const acc = { entries: 0, days: 0, total_minutes: 0, own_minutes: 0, declarable_minutes: 0, distance: 0 }
   timeEntriesApi.overviewTravel.mockResolvedValue({ data: {
@@ -68,7 +72,9 @@ describe('OverviewTab PDF export', () => {
     await flushPromises()
 
     const year = new Date().getFullYear()
-    expect(timeEntriesApi.overviewNormPDF).toHaveBeenCalledWith({ year, user_id: 7, lang: 'en' })
+    expect(timeEntriesApi.overviewNormPDF).toHaveBeenCalledWith({
+      year, user_id: 7, font: 'inter', lang: 'auto', show_page_numbers: '1', distance_unit: 'km',
+    })
     expect(triggerDownload).toHaveBeenCalledWith(buf, `norm-overview-${year}.pdf`, 'application/pdf')
   })
 
@@ -83,7 +89,9 @@ describe('OverviewTab PDF export', () => {
     await flushPromises()
 
     const year = new Date().getFullYear()
-    expect(timeEntriesApi.overviewTravelPDF).toHaveBeenCalledWith({ year, lang: 'en' })
+    expect(timeEntriesApi.overviewTravelPDF).toHaveBeenCalledWith({
+      year, font: 'inter', lang: 'auto', show_page_numbers: '1', distance_unit: 'km',
+    })
     expect(timeEntriesApi.overviewNormPDF).not.toHaveBeenCalled()
     expect(triggerDownload).toHaveBeenCalledWith(buf, `travel-overview-${year}.pdf`, 'application/pdf')
   })
@@ -98,5 +106,67 @@ describe('OverviewTab PDF export', () => {
     await w.get('#ov-tab-vacation').trigger('click')
     await flushPromises()
     expect(pdfButton(w)).toBeUndefined()
+  })
+
+  it('sends the shared PDF export options and the distance unit', async () => {
+    // Chosen on the Report tab earlier: stored under the same keys.
+    localStorage.setItem('timeTracking.pdfFont', 'freeserif')
+    localStorage.setItem('timeTracking.pdfLang', 'de')
+    localStorage.setItem('timeTracking.pdfShowPageNumbers', '0')
+    _resetPdfExportOptions()
+    useAuthStore().user = { id: 1, distance_unit: 'miles' }
+    timeEntriesApi.overviewNormPDF.mockResolvedValue(new ArrayBuffer(1))
+
+    const w = mount(OverviewTab, { global: { plugins: [i18n] } })
+    await flushPromises()
+    await pdfButton(w).trigger('click')
+    await flushPromises()
+
+    expect(timeEntriesApi.overviewNormPDF).toHaveBeenCalledWith({
+      year: new Date().getFullYear(), font: 'freeserif', lang: 'de', show_page_numbers: '0', distance_unit: 'miles',
+    })
+  })
+
+  it('changes the shared options from its own options menu', async () => {
+    timeEntriesApi.overviewNormPDF.mockResolvedValue(new ArrayBuffer(1))
+    const w = mount(OverviewTab, { global: { plugins: [i18n] }, attachTo: document.body })
+    await flushPromises()
+
+    const toggle = w.get('.pdf-opts-toggle')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+
+    const [fontSelect, langSelect] = w.findAll('.pdf-opts-panel select')
+    await fontSelect.setValue('roboto')
+    await langSelect.setValue('nl')
+    await w.get('.pdf-opts-panel input[type=checkbox]').setValue(false)
+    expect(localStorage.getItem('timeTracking.pdfFont')).toBe('roboto')
+    expect(usePdfExportOptions().pdfLang.value).toBe('nl')
+
+    await w.get('.pdf-opts').trigger('keydown', { key: 'Escape' })
+    expect(w.find('.pdf-opts-panel').exists()).toBe(false)
+
+    await pdfButton(w).trigger('click')
+    await flushPromises()
+    expect(timeEntriesApi.overviewNormPDF).toHaveBeenCalledWith(expect.objectContaining({
+      font: 'roboto', lang: 'nl', show_page_numbers: '0',
+    }))
+    w.unmount()
+  })
+
+  it('labels distances in miles for a user who uses miles', async () => {
+    useAuthStore().user = { id: 1, distance_unit: 'miles' }
+    const w = mount(OverviewTab, { global: { plugins: [i18n] } })
+    await flushPromises()
+    expect(w.text()).toContain('Miles')
+    expect(w.text()).not.toContain('Kilometres')
+    await w.get('#ov-tab-travel').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Distance (mi)')
+    expect(w.text()).toContain('Business (mi)')
+    expect(w.text()).toContain('to calculate the private miles')
+    expect(w.text()).not.toContain('(km)')
+    expect(w.text()).not.toContain('{unit}')
   })
 })

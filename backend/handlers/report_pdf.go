@@ -1119,7 +1119,7 @@ func GetTimeReportPDF(c *gin.Context) {
 	}
 
 	// Resolve PDF language: ?lang= param, default English.
-	tr := pdfI18nFromLang(c.Query("lang"))
+	tr := pdfI18nFromLang(pdfLang(c))
 
 	// ── Build PDF ────────────────────────────────────────────────
 

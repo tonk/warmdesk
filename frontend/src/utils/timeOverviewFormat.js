@@ -56,3 +56,23 @@ export function minutesToDays(minutes, perDayMinutes) {
   if (per <= 0) return 0
   return Math.round(((Number(minutes) || 0) / per) * 100) / 100
 }
+
+/**
+ * The distance unit label for a user's distance_unit preference: 'mi' for
+ * miles, otherwise 'km'. Distances are stored as entered, so this only changes
+ * labels, never numbers.
+ */
+export function distanceUnit(pref) {
+  return pref === 'miles' || pref === 'mi' ? 'mi' : 'km'
+}
+
+// timeOverview keys whose wording names the unit as a word (often inside a
+// compound, e.g. "Erhvervskilometer"), so miles need their own "_mi" string;
+// unit abbreviations elsewhere use the {unit} placeholder instead.
+const MI_VARIANT_KEYS = new Set(['odometer_title', 'odometer_missing', 'odometer_negative', 'odometer_all_entries'])
+
+/** The timeOverview.* key for `key` in the given unit ('km' | 'mi'). */
+export function distanceKey(key, unit) {
+  if (key === 'kilometres') return unit === 'mi' ? 'timeOverview.miles' : 'timeOverview.kilometres'
+  return 'timeOverview.' + key + (unit === 'mi' && MI_VARIANT_KEYS.has(key) ? '_mi' : '')
+}

@@ -360,7 +360,7 @@ func GetTimeSheetGridPDF(c *gin.Context) {
 		fontFamily = fam
 	}
 
-	tr := pdfI18nFromLang(c.Query("lang"))
+	tr := pdfI18nFromLang(pdfLang(c))
 
 	// Resolve employee name.
 	var employeeName string
@@ -403,13 +403,13 @@ func GetTimeSheetGridPDF(c *gin.Context) {
 	switch gridType {
 	case "month":
 		year, month := resolveYearMonth(c)
-		buf, filename, genErr = buildMonthGridPDF(fontFamily, tr, companyName, companyLogo, employeeName, year, month, targetUserID, notation)
+		buf, filename, genErr = buildMonthGridPDF(fontFamily, tr, companyName, companyLogo, employeeName, year, month, targetUserID, notation, showPageNumbersParam(c))
 	case "year":
 		year := resolveYear(c)
-		buf, filename, genErr = buildYearGridPDF(fontFamily, tr, companyName, companyLogo, employeeName, year, targetUserID, dateLayout, notation)
+		buf, filename, genErr = buildYearGridPDF(fontFamily, tr, companyName, companyLogo, employeeName, year, targetUserID, dateLayout, notation, showPageNumbersParam(c))
 	default: // "week"
 		start := resolveWeekStart(c)
-		buf, filename, genErr = buildWeekGridPDF(fontFamily, tr, companyName, companyLogo, employeeName, start, targetUserID, dateLayout, notation)
+		buf, filename, genErr = buildWeekGridPDF(fontFamily, tr, companyName, companyLogo, employeeName, start, targetUserID, dateLayout, notation, showPageNumbersParam(c))
 	}
 
 	if genErr != nil {
@@ -528,15 +528,24 @@ func drawGridDocHeader(pdf *gofpdf.Fpdf, ff, companyLogo, line1Left, line1Right,
 }
 
 // setGridFooter registers a footer function that renders page number and period.
-func setGridFooter(pdf *gofpdf.Fpdf, ff, companyName, periodLabel string, tr pdfI18n) {
+// setGridFooter draws the company/period line and, unless the "show page
+// numbers" export option is off, "Page n / total".
+func setGridFooter(pdf *gofpdf.Fpdf, ff, companyName, periodLabel string, tr pdfI18n, showPageNumbers bool) {
 	pdf.SetFooterFunc(func() {
 		pdf.SetY(-10)
 		pdf.SetFont(ff, "", 7)
 		setTxt(pdf, gClrMuted)
 		pdf.CellFormat(gBodyW/2, 5, companyName+" — "+periodLabel, "", 0, "L", false, 0, "")
-		pdf.CellFormat(gBodyW/2, 5,
-			fmt.Sprintf("%s %d / {nb}", tr.Page, pdf.PageNo()), "", 0, "R", false, 0, "")
+		if showPageNumbers {
+			pdf.CellFormat(gBodyW/2, 5,
+				fmt.Sprintf("%s %d / {nb}", tr.Page, pdf.PageNo()), "", 0, "R", false, 0, "")
+		}
 	})
+}
+
+// showPageNumbersParam reads the ?show_page_numbers= export option (default on).
+func showPageNumbersParam(c *gin.Context) bool {
+	return c.DefaultQuery("show_page_numbers", "1") != "0"
 }
 
 // ── Week grid ─────────────────────────────────────────────────────────────────
@@ -569,7 +578,7 @@ func drawWeekGridTimeAt(pdf *gofpdf.Fpdf, ff, txt string, x, y float64) {
 	pdf.Text(x-tw/2, y, txt)
 }
 
-func buildWeekGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeName string, weekStart time.Time, targetUserID uint, dateLayout, notation string) (bytes.Buffer, string, error) {
+func buildWeekGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeName string, weekStart time.Time, targetUserID uint, dateLayout, notation string, showPageNumbers bool) (bytes.Buffer, string, error) {
 	gridFmt := makeGridFmt(notation)
 	// Column widths: 74 label + 7×25 days + 28 total = 277mm (full body width).
 	const (
@@ -629,7 +638,7 @@ func buildWeekGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeN
 	}
 
 	pdf := newLandscapePDF(ff)
-	setGridFooter(pdf, ff, companyName, periodLabel, tr)
+	setGridFooter(pdf, ff, companyName, periodLabel, tr, showPageNumbers)
 
 	// Day-column headers: abbr (Mon=0..Sun=6) + day-of-month.
 	dayHeaders := make([]string, 7)
@@ -907,7 +916,7 @@ func drawWeekColHeader(pdf *gofpdf.Fpdf, ff string, tr pdfI18n, dayHeaders []str
 
 // ── Month grid ────────────────────────────────────────────────────────────────
 
-func buildMonthGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeName string, year, month int, targetUserID uint, notation string) (bytes.Buffer, string, error) {
+func buildMonthGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeName string, year, month int, targetUserID uint, notation string, showPageNumbers bool) (bytes.Buffer, string, error) {
 	gridFmt := makeGridFmt(notation)
 	const (
 		wDay   = 7.0
@@ -964,7 +973,7 @@ func buildMonthGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employee
 	}
 
 	pdf := newLandscapePDF(ff)
-	setGridFooter(pdf, ff, companyName, periodLabel, tr)
+	setGridFooter(pdf, ff, companyName, periodLabel, tr, showPageNumbers)
 
 	drawHeader := func() float64 {
 		line2 := fmt.Sprintf("%s %d", tr.MonthsFull[month-1], year)
@@ -1133,7 +1142,7 @@ type yearColDef struct {
 	monthOr int // 0-based month index, or -1 for non-month cols
 }
 
-func buildYearGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeName string, year int, targetUserID uint, dateLayout, notation string) (bytes.Buffer, string, error) {
+func buildYearGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeName string, year int, targetUserID uint, dateLayout, notation string, showPageNumbers bool) (bytes.Buffer, string, error) {
 	gridFmt := makeGridFmt(notation)
 	// Column layout: 74 label + months+quarters + 15 total = 277mm (full body width).
 	// Jan(12) Feb(12) Mar(12) Q1(11) Apr(12) May(12) Jun(12) Q2(11)
@@ -1286,7 +1295,7 @@ func buildYearGridPDF(ff string, tr pdfI18n, companyName, companyLogo, employeeN
 	line2 := fmt.Sprintf("Print date: %s", printDate)
 
 	pdf := newLandscapePDF(ff)
-	setGridFooter(pdf, ff, companyName, periodLabel, tr)
+	setGridFooter(pdf, ff, companyName, periodLabel, tr, showPageNumbers)
 
 	drawHeader := func() float64 {
 		y := drawGridDocHeader(pdf, ff, companyLogo, line1Left, employeeName, line2)

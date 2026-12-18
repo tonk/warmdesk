@@ -15,6 +15,7 @@
           @click="sub = s"
         >{{ $t('timeOverview.sub_' + s) }}</button>
       </div>
+      <PdfExportOptionsMenu v-if="pdfExporters[sub]" />
       <button
         v-if="pdfExporters[sub]" type="button" class="ov-btn"
         :disabled="exporting || loading || !data" :aria-busy="String(exporting)"
@@ -30,9 +31,9 @@
         {{ error }} <button type="button" class="ov-link" @click="load">{{ $t('timeOverview.retry') }}</button>
       </div>
       <template v-else-if="data">
-        <NormPanel v-if="sub === 'norm'" :data="data" />
+        <NormPanel v-if="sub === 'norm'" :data="data" :unit="unit" />
         <ChecksPanel v-else-if="sub === 'checks'" :key="year" :data="data" />
-        <TravelPanel v-else-if="sub === 'travel'" :data="data" :saving="saving" @save-odometer="saveOdometer" />
+        <TravelPanel v-else-if="sub === 'travel'" :data="data" :saving="saving" :unit="unit" @save-odometer="saveOdometer" />
         <VacationPanel
           v-else-if="sub === 'vacation'" :data="data" :saving="saving"
           @save-carry-over="saveCarryOver" @open-settings="settingsOpen = true"
@@ -40,16 +41,20 @@
       </template>
     </div>
 
-    <OverviewSettingsModal v-if="settingsOpen" :year="year" :user-id="userId" @close="settingsOpen = false" @saved="load" />
+    <OverviewSettingsModal v-if="settingsOpen" :year="year" :user-id="userId" :unit="unit" @close="settingsOpen = false" @saved="load" />
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { timeEntriesApi } from '@/api/timeEntries'
 import { triggerDownload } from '@/api/client'
 import { useUIStore } from '@/stores/ui'
+import { useAuthStore } from '@/stores/auth'
+import { pdfOptionParams } from '@/composables/usePdfExportOptions'
+import { distanceUnit } from '@/utils/timeOverviewFormat'
+import PdfExportOptionsMenu from '@/components/common/PdfExportOptionsMenu.vue'
 import NormPanel from './NormPanel.vue'
 import ChecksPanel from './ChecksPanel.vue'
 import TravelPanel from './TravelPanel.vue'
@@ -59,8 +64,11 @@ import './overview.css'
 
 // userId: 0/null = the signed-in user; otherwise the employee an admin/viewer is looking at.
 const props = defineProps({ userId: { type: Number, default: 0 } })
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const ui = useUIStore()
+const auth = useAuthStore()
+// The signed-in user's distance unit, as in the report and invoice exports.
+const unit = computed(() => distanceUnit(auth.user?.distance_unit))
 
 const subs = ['norm', 'checks', 'travel', 'vacation']
 const fetchers = {
@@ -109,7 +117,11 @@ async function exportPdf() {
   if (!exporter) return
   exporting.value = true
   try {
-    const pdf = await exporter.fetch({ ...baseParams(), lang: locale.value })
+    // Font, language and page numbers come from the shared PDF export options
+    // (also used by the Report tab); lang "auto" is resolved server-side.
+    const pdf = await exporter.fetch({
+      ...baseParams(), ...pdfOptionParams(), distance_unit: auth.user?.distance_unit || 'km',
+    })
     await triggerDownload(pdf, `${exporter.name}-${year.value}.pdf`, 'application/pdf')
   } catch (e) {
     console.error(`[export] ${sub.value} overview PDF failed:`, e)

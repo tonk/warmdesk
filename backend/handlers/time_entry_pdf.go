@@ -49,7 +49,7 @@ func GetTimeEntryReportPDF(c *gin.Context) {
 	if fam, ok := pdfFontFromParam(c.Query("font")); ok {
 		fontFamily = fam
 	}
-	tr := pdfI18nFromLang(c.Query("lang"))
+	tr := pdfI18nFromLang(pdfLang(c))
 
 	// Employee name shown in the PDF header — resolved from targetUserID.
 	var employeeName string

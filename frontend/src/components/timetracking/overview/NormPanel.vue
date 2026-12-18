@@ -23,7 +23,7 @@
             <th scope="col">{{ $t('timeOverview.worked') }}</th>
             <th scope="col">{{ $t('timeOverview.of_which_travel') }}</th>
             <th scope="col">{{ $t('timeOverview.of_which_declarable') }}</th>
-            <th scope="col">{{ $t('timeOverview.kilometres') }}</th>
+            <th scope="col">{{ $t(distanceKey('kilometres', unit)) }}</th>
             <th scope="col">{{ $t('timeOverview.sick') }}</th>
             <th scope="col">{{ $t('timeOverview.vacation') }}</th>
             <th scope="col">{{ $t('timeOverview.booked') }}</th>
@@ -93,10 +93,14 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { useDateFormat } from '@/composables/useDateFormat'
-import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, minutesToDays } from '@/utils/timeOverviewFormat'
+import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, minutesToDays, distanceKey } from '@/utils/timeOverviewFormat'
 import './overview.css'
 
-const props = defineProps({ data: { type: Object, required: true } })
+const props = defineProps({
+  data: { type: Object, required: true },
+  // Distance unit label ('km' | 'mi'); distances are stored as entered.
+  unit: { type: String, default: 'km' },
+})
 const { locale } = useI18n()
 const { formatDate } = useDateFormat()
 

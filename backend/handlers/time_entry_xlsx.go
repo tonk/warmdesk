@@ -88,7 +88,7 @@ func GetTimeEntryReportXLSX(c *gin.Context) {
 	}
 	contractInfos := contractInfoMap(allEntries)
 	baseRates := contractRateMap(allEntries)
-	tr := pdfI18nFromLang(c.Query("lang"))
+	tr := pdfI18nFromLang(pdfLang(c))
 
 	f := excelize.NewFile()
 	defer f.Close()

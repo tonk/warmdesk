@@ -48,6 +48,8 @@ type overviewPDFContext struct {
 	logo       string
 	employee   string
 	dateLayout string
+	pageNums   bool   // "show page numbers" export option
+	distUnit   string // "km" | "mi" — label only; distances are stored as entered
 }
 
 func loadOverviewPDFContext(c *gin.Context, sc *overviewScope) overviewPDFContext {
@@ -61,19 +63,22 @@ func loadOverviewPDFContext(c *gin.Context, sc *overviewScope) overviewPDFContex
 	if fam, ok := pdfFontFromParam(c.Query("font")); ok {
 		ff = fam
 	}
+	unit := overviewDistanceUnit(c.Query("distance_unit"), requester.DistanceUnit)
 	settings := loadAllSettings()
 	company := settings[settingCompanyName]
 	if company == "" {
 		company = "WarmDesk"
 	}
 	return overviewPDFContext{
-		lb:         overviewPDFLabelsFromLang(c.Query("lang")),
-		tr:         pdfI18nFromLang(c.Query("lang")),
+		lb:         overviewPDFLabelsFromLang(pdfLang(c)).forUnit(unit),
+		tr:         pdfI18nFromLang(pdfLang(c)),
 		ff:         ff,
 		company:    company,
 		logo:       settings[settingCompanyLogo],
 		employee:   userDisplayName(sc.UserID),
 		dateLayout: jsDateOnlyToGoLayout(requester.DateTimeFormat),
+		pageNums:   showPageNumbersParam(c),
+		distUnit:   unit,
 	}
 }
 
@@ -90,7 +95,7 @@ func startOverviewPDF(pc overviewPDFContext, title string) (*gofpdf.Fpdf, float6
 	pdf.SetAuthor(pc.employee, true)
 	pdf.SetSubject(pc.company+" — "+title, true)
 	pdf.SetCreator(pc.company, true)
-	setGridFooter(pdf, pc.ff, pc.company, title, pc.tr)
+	setGridFooter(pdf, pc.ff, pc.company, title, pc.tr, pc.pageNums)
 	pdf.AddPage()
 	return pdf, drawGridDocHeader(pdf, pc.ff, pc.logo, pc.company, pc.employee, title)
 }
@@ -147,6 +152,31 @@ func drawOverviewTableHeader(pdf *gofpdf.Fpdf, ff string, y float64, heads []str
 		x += w
 	}
 	return y + hdrH
+}
+
+// overviewDistanceUnit picks the distance unit label: the ?distance_unit=
+// export option, else the requester's own preference; "miles"/"mi" → "mi",
+// anything else "km". Distances are stored as entered, so this only changes
+// labels, never numbers — the same as the report and invoice exports.
+func overviewDistanceUnit(param, pref string) string {
+	u := strings.ToLower(strings.TrimSpace(param))
+	if u == "" {
+		u = strings.ToLower(strings.TrimSpace(pref))
+	}
+	if u == "mi" || u == "miles" {
+		return "mi"
+	}
+	return "km"
+}
+
+// forUnit fills in the distance unit: the "{unit}" placeholder becomes km or
+// mi, and with miles the Kilometres column is headed "Miles".
+func (l overviewPDFLabels) forUnit(unit string) overviewPDFLabels {
+	if unit == "mi" {
+		l.Kilometres = l.Miles
+	}
+	l.DistanceKm = strings.ReplaceAll(l.DistanceKm, "{unit}", unit)
+	return l
 }
 
 func overviewPDFLabelsFromLang(lang string) overviewPDFLabels {

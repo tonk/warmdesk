@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtHM, fmtSignedHM, minutesToHours, hoursToMinutes, diffClass, fmtKm, minutesToDays } from './timeOverviewFormat'
+import { fmtHM, fmtSignedHM, minutesToHours, hoursToMinutes, diffClass, fmtKm, minutesToDays, distanceUnit, distanceKey } from './timeOverviewFormat'
 
 describe('timeOverviewFormat', () => {
   it('formats minutes as h:mm', () => {
@@ -39,5 +39,22 @@ describe('timeOverviewFormat', () => {
     expect(minutesToDays(3000, 432)).toBe(6.94) // a 36-hour week has 7:12 days
     expect(minutesToDays(480, 0)).toBe(0)
     expect(minutesToDays(undefined, 480)).toBe(0)
+  })
+})
+
+describe('distance unit', () => {
+  it('maps the user preference to a unit label', () => {
+    expect(distanceUnit('miles')).toBe('mi')
+    expect(distanceUnit('mi')).toBe('mi')
+    expect(distanceUnit('km')).toBe('km')
+    expect(distanceUnit(undefined)).toBe('km')
+  })
+
+  it('picks the miles wording only where the unit is a word', () => {
+    expect(distanceKey('kilometres', 'mi')).toBe('timeOverview.miles')
+    expect(distanceKey('kilometres', 'km')).toBe('timeOverview.kilometres')
+    expect(distanceKey('odometer_title', 'mi')).toBe('timeOverview.odometer_title_mi')
+    expect(distanceKey('odometer_title', 'km')).toBe('timeOverview.odometer_title')
+    expect(distanceKey('odometer_total', 'mi')).toBe('timeOverview.odometer_total')
   })
 })
