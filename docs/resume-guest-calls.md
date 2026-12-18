@@ -25,53 +25,45 @@ Repository state: everything described here is committed and pushed up to **v0.6
 Developer documentation for all of this is in `CLAUDE.md` (sections *Call guest links*, *Security
 hardening → Response headers*) and the Cursor rules file.
 
-## The open problem: calls do not connect on warmdesk.smartowl.nl
+## The LiveKit connection problem on warmdesk.smartowl.nl — diagnosed and fixed (2026-12-18)
 
-Diagnosis (read from `~warmdesk/warmdesk.yaml` on `toolbox`; only the LiveKit lines):
+Config read from `~warmdesk/warmdesk.yaml` on `toolbox` (LiveKit lines only): `livekit_url: wss://livekit.ansiblelab.nl`,
+`livekit_room_prefix: "toolbox"`, `base_url: https://warmdesk.smartowl.nl`; key and secret are set.
 
-- `livekit_url: wss://livekit.ansiblelab.nl`, `livekit_room_prefix: "toolbox"`,
-  `base_url: https://warmdesk.smartowl.nl`. Key and secret are set.
-- The host `livekit.ansiblelab.nl` presents the certificate **`*.smartowl.nl`**, which does not cover
-  `ansiblelab.nl`, so browsers and the desktop app refuse the connection ("cannot connect").
-- The name resolves to `85.10.144.65` (IPv4) and `2a01:7c8:bb0d:c4:5054:ff:fe59:9118` (IPv6).
-- Port 443 on that address is an **unrelated nginx 1.20.1 site** ("Index of /", `/rtc` and `/rtc/validate`
-  both 404): there is **no nginx vhost proxying `livekit.ansiblelab.nl` to LiveKit**. LiveKit itself
-  answers (HTTP 200) on `85.10.144.65:7880`, plain http/ws. The nginx on `toolbox` has no LiveKit
-  config either (`/etc/nginx/conf.d`: default, git, orbitron, tickets, timetrack, vault, warmdesk).
+**Cause:** on `backupper` (`ssh backupper`; 85.10.144.65 and 2a01:7c8:bb0d:c4:5054:ff:fe59:9118) nginx already had
+`/etc/nginx/conf.d/livekit.conf` (cert `/etc/lego_tls/certificates/_.ansiblelab.nl.pem`, proxy to LiveKit on
+`127.0.0.1:7880` with WebSocket upgrades), but its HTTPS server block had only `listen 443 ssl http2;` — **no
+`listen [::]:443`**. The name has an AAAA record, so IPv6 clients (curl and browsers prefer IPv6) were served by
+nginx's default `[::]:443` site (`rpm/deb.smartowl.nl`, certificate `*.smartowl.nl`): "certificate does not match",
+and `/rtc` 404. IPv4 worked all along.
 
-Ways to fix (Ton's infrastructure, not changed yet). Both parts are needed: a name the certificate
-covers, and a proxy that forwards it to LiveKit with WebSocket upgrades:
+**Fix (done):** added `listen [::]:443 ssl http2;` to `livekit.conf`; backup `livekit.conf.bak-before-ipv6.<timestamp>`
+next to it; `nginx -t` ok, `systemctl reload nginx`. Verified from outside: both IPv4 and IPv6 give a valid
+`*.ansiblelab.nl` certificate, `GET /` → 200, `GET /rtc/validate` → 401 (LiveKit answering without a token).
+LiveKit on backupper: `/etc/livekit.yml`, `livekit.service`; TCP 7881 open; `rtc.use_external_ip: true`; UDP range
+50000–60000, TURN on UDP 3478.
 
-1. Use a name under `smartowl.nl` (e.g. `livekit.smartowl.nl`, covered by the `*.smartowl.nl`
-   certificate) pointing at the LiveKit host, and on that host's nginx add a server block for it:
-   `listen 443 ssl; server_name livekit.smartowl.nl;` with the wildcard certificate and
-   `location / { proxy_pass http://127.0.0.1:7880; proxy_http_version 1.1;
-   proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";
-   proxy_set_header Host $host; proxy_read_timeout 3600s; }`.
-   Then `livekit_url: wss://livekit.smartowl.nl` in `warmdesk.yaml` and restart WarmDesk.
-2. Or get a certificate for `livekit.ansiblelab.nl` and add the same server block for that name.
+**Not verified:** a real call end to end (needs the LiveKit key/secret, which were deliberately not read), and the
+UDP media ports (cannot be checked with curl). If a call still fails after the signal connection, the app now says
+"connected, but the audio/video connection failed" — then check UDP 50000–60000 (firewall).
 
-Test it with curl (a healthy setup: step 2 without `-k` gives `200` and `OK`, step 3 gives `101`
-or `400`/`401` from LiveKit, never an nginx 404):
+Test the connection with curl (replace `H` with the host from `livekit_url`):
 
 ```bash
-H=livekit.smartowl.nl                                   # the name in livekit_url
-getent ahosts $H                                        # 1. DNS
-curl -sS -i https://$H/                                 # 2. certificate + LiveKit: HTTP/2 200, body "OK"
-curl -sS -i -H "Connection: Upgrade" -H "Upgrade: websocket" \
-  -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
-  https://$H/rtc                                        # 3. WebSocket path reaches LiveKit
+H=livekit.ansiblelab.nl
+getent ahosts $H                                          # 1. DNS (note: A and AAAA both matter)
+for f in 4 6; do curl -$f -sS -i https://$H/ | head -1; done            # 2. certificate valid + answers: HTTP/2 200
+for f in 4 6; do curl -$f -sS -o /dev/null -w "%{http_code}\n" https://$H/rtc/validate; done  # 3. LiveKit behind the proxy: 401
 echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null \
-  | openssl x509 -noout -subject -ext subjectAltName    # 4. which names the certificate covers
-curl -sS -m 5 -o /dev/null -w "%{http_code}\n" http://85.10.144.65:7880/   # 5. LiveKit itself (direct)
+  | openssl x509 -noout -subject -ext subjectAltName      # 4. which names the certificate covers
 ```
 
-Then also check on the LiveKit host: TCP 7881 and the UDP range open, `rtc.use_external_ip: true`
-(or `node_ip`) behind NAT, and that the proxy passes WebSocket upgrades.
+An nginx 404 on step 3, or a certificate for another domain in step 2/4, means the request does not reach the
+LiveKit server block (check `listen` for both address families, `server_name`, and `nginx -T`).
 
 ## To do next
 
-- [ ] Fix the LiveKit certificate/hostname (above), then try a meeting again.
+- [ ] Try a meeting again from the desktop app / browser (nginx fix is in place; see above).
 - [ ] Upgrade the server on `warmdesk.smartowl.nl` to **v0.65.1** (the CSP change is server-side; the
       guest-link endpoints need >= v0.64.0).
 - [ ] Rebuild the AppImage from v0.65.1 (`make appimage`) to get the new messages in the desktop app.
@@ -117,13 +109,9 @@ Release procedure: `.claude/commands/release.md` (push `main` and the tag to bot
 
 The error messages now say why a call failed, and I found why yours fails.
 
-**Why your calls fail** — the URL is `wss://livekit.ansiblelab.nl` with key and secret set, but that host
-presents the certificate for `*.smartowl.nl`, which does not cover `ansiblelab.nl`, so browsers and the
-desktop app refuse the connection. Fix: use a name under `smartowl.nl` (e.g. `livekit.smartowl.nl`) pointing
-at the same host and set `livekit_url` to match, or get a certificate for `livekit.ansiblelab.nl`. Later
-curl checks showed a second problem: port 443 on that address is an unrelated nginx site with no LiveKit
-proxy (LiveKit itself answers on port 7880), so the name also needs an nginx server block that forwards to
-LiveKit with WebSocket upgrades (see above).
+**Why your calls failed** — `livekit.ansiblelab.nl` has an IPv4 and an IPv6 address; the nginx block on backupper listened
+on IPv4 only, so IPv6 clients got another site and its `*.smartowl.nl` certificate. Fixed by adding `listen [::]:443`
+(see above).
 
 **What changed in the code** — the toast now says one of: cannot connect to the call server (with host, also
 what a wrong certificate looks like), the call server rejected the login (key/secret mismatch), connected but
