@@ -33,14 +33,38 @@ Diagnosis (read from `~warmdesk/warmdesk.yaml` on `toolbox`; only the LiveKit li
   `base_url: https://warmdesk.smartowl.nl`. Key and secret are set.
 - The host `livekit.ansiblelab.nl` presents the certificate **`*.smartowl.nl`**, which does not cover
   `ansiblelab.nl`, so browsers and the desktop app refuse the connection ("cannot connect").
-- The name only has an **IPv6** address (`2a01:7c8:bb0d:c4:5054:ff:fe59:9118`, reverse name
-  `backupper.tonkersten.com`). Clients without IPv6 cannot reach it.
+- The name resolves to `85.10.144.65` (IPv4) and `2a01:7c8:bb0d:c4:5054:ff:fe59:9118` (IPv6).
+- Port 443 on that address is an **unrelated nginx 1.20.1 site** ("Index of /", `/rtc` and `/rtc/validate`
+  both 404): there is **no nginx vhost proxying `livekit.ansiblelab.nl` to LiveKit**. LiveKit itself
+  answers (HTTP 200) on `85.10.144.65:7880`, plain http/ws. The nginx on `toolbox` has no LiveKit
+  config either (`/etc/nginx/conf.d`: default, git, orbitron, tickets, timetrack, vault, warmdesk).
 
-Ways to fix (Ton's infrastructure, not changed yet):
+Ways to fix (Ton's infrastructure, not changed yet). Both parts are needed: a name the certificate
+covers, and a proxy that forwards it to LiveKit with WebSocket upgrades:
 
-1. Point a name under `smartowl.nl` (e.g. `livekit.smartowl.nl`) at the LiveKit host, set
-   `livekit_url: wss://livekit.smartowl.nl`, restart WarmDesk. The wildcard certificate covers it.
-2. Or get a certificate for `livekit.ansiblelab.nl` in the reverse proxy in front of LiveKit.
+1. Use a name under `smartowl.nl` (e.g. `livekit.smartowl.nl`, covered by the `*.smartowl.nl`
+   certificate) pointing at the LiveKit host, and on that host's nginx add a server block for it:
+   `listen 443 ssl; server_name livekit.smartowl.nl;` with the wildcard certificate and
+   `location / { proxy_pass http://127.0.0.1:7880; proxy_http_version 1.1;
+   proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";
+   proxy_set_header Host $host; proxy_read_timeout 3600s; }`.
+   Then `livekit_url: wss://livekit.smartowl.nl` in `warmdesk.yaml` and restart WarmDesk.
+2. Or get a certificate for `livekit.ansiblelab.nl` and add the same server block for that name.
+
+Test it with curl (a healthy setup: step 2 without `-k` gives `200` and `OK`, step 3 gives `101`
+or `400`/`401` from LiveKit, never an nginx 404):
+
+```bash
+H=livekit.smartowl.nl                                   # the name in livekit_url
+getent ahosts $H                                        # 1. DNS
+curl -sS -i https://$H/                                 # 2. certificate + LiveKit: HTTP/2 200, body "OK"
+curl -sS -i -H "Connection: Upgrade" -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+  https://$H/rtc                                        # 3. WebSocket path reaches LiveKit
+echo | openssl s_client -connect $H:443 -servername $H 2>/dev/null \
+  | openssl x509 -noout -subject -ext subjectAltName    # 4. which names the certificate covers
+curl -sS -m 5 -o /dev/null -w "%{http_code}\n" http://85.10.144.65:7880/   # 5. LiveKit itself (direct)
+```
 
 Then also check on the LiveKit host: TCP 7881 and the UDP range open, `rtc.use_external_ip: true`
 (or `node_ip`) behind NAT, and that the proxy passes WebSocket upgrades.
@@ -96,8 +120,10 @@ The error messages now say why a call failed, and I found why yours fails.
 **Why your calls fail** — the URL is `wss://livekit.ansiblelab.nl` with key and secret set, but that host
 presents the certificate for `*.smartowl.nl`, which does not cover `ansiblelab.nl`, so browsers and the
 desktop app refuse the connection. Fix: use a name under `smartowl.nl` (e.g. `livekit.smartowl.nl`) pointing
-at the same host and set `livekit_url` to match, or get a certificate for `livekit.ansiblelab.nl`. The name
-also has only an IPv6 address.
+at the same host and set `livekit_url` to match, or get a certificate for `livekit.ansiblelab.nl`. Later
+curl checks showed a second problem: port 443 on that address is an unrelated nginx site with no LiveKit
+proxy (LiveKit itself answers on port 7880), so the name also needs an nginx server block that forwards to
+LiveKit with WebSocket upgrades (see above).
 
 **What changed in the code** — the toast now says one of: cannot connect to the call server (with host, also
 what a wrong certificate looks like), the call server rejected the login (key/secret mismatch), connected but
