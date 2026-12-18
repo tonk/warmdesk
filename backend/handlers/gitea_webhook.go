@@ -160,8 +160,8 @@ func formatGiteaEvent(event string, p giteaPayload) string {
 			return ""
 		}
 		body := p.Comment.Body
-		if len(body) > 200 {
-			body = body[:200] + "…"
+		if r := []rune(body); len(r) > 200 {
+			body = string(r[:200]) + "…"
 		}
 		return fmt.Sprintf("**%s** commented on issue [#%d %s](%s) in [%s](%s)\n> %s",
 			p.Comment.User.display(), p.Issue.Number, p.Issue.Title,
@@ -181,8 +181,8 @@ func formatGiteaEvent(event string, p giteaPayload) string {
 			return ""
 		}
 		body := p.Comment.Body
-		if len(body) > 200 {
-			body = body[:200] + "…"
+		if r := []rune(body); len(r) > 200 {
+			body = string(r[:200]) + "…"
 		}
 		pr := p.PullRequest
 		return fmt.Sprintf("**%s** reviewed [PR #%d %s](%s) in [%s](%s)\n> %s",

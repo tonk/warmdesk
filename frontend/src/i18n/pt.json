@@ -974,7 +974,9 @@
     "tray_icon_hint": "Mostrar ícone na área de notificação com indicador de mensagens não lidas",
     "close_to_tray": "Fechar para a área de notificação",
     "close_to_tray_hint": "Minimizar para a área de notificação em vez de sair ao fechar a janela",
-    "accent_custom": "Cor personalizada"
+    "accent_custom": "Cor personalizada",
+    "email_change_password": "Palavra-passe atual (necessária para alterar o seu e-mail)",
+    "email_change_password_required": "Introduza a sua palavra-passe atual para alterar o seu e-mail."
   },
   "dm": {
     "title": "Chat",

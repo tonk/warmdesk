@@ -1974,7 +1974,7 @@ Open User Settings by clicking your display name in the header.
 |Shown throughout the UI and in reports
 
 |*Email*
-|Used for notifications and Gravatar
+|Used for notifications, password-reset links and Gravatar. To change it, also enter your current password in the field that appears.
 
 |*Avatar*
 |Upload an image or use your Gravatar (via email address). Click *Clear* to remove a custom avatar and fall back to Gravatar.

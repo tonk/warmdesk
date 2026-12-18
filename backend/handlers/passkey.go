@@ -253,9 +253,7 @@ func (h *PasskeyHandler) PasskeyRegisterFinish(c *gin.Context) {
 	if name == "" {
 		name = "Passkey"
 	}
-	if len(name) > 100 {
-		name = name[:100]
-	}
+	name = truncateRunes(name, 100)
 
 	now := time.Now()
 	backupEligible := cred.Flags.BackupEligible

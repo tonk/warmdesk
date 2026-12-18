@@ -47,6 +47,12 @@ upload_dir: "/mnt/warmdesk-uploads"
 #   openssl rand -hex 32
 jwt_secret: "CHANGE_ME_TO_ONE_SHARED_RANDOM_SECRET"
 
+# Encrypts SMTP/IMAP passwords and OAuth tokens in the shared database. Also
+# byte-identical on every instance: an instance with another key cannot read
+# them (and would save them under its own key).
+#   openssl rand -hex 32
+secrets_key: "CHANGE_ME_TO_ONE_SHARED_RANDOM_KEY"
+
 # Public hostname of the load balancer / reverse proxy in front of all instances,
 # not any individual instance.
 base_url: "https://desk.example.com"

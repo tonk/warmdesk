@@ -974,7 +974,9 @@
     "tray_icon_hint": "Mostra l'icona nell'area di notifica con indicatore dei messaggi non letti",
     "close_to_tray": "Chiudi nell'area di notifica",
     "close_to_tray_hint": "Riduci a icona nell'area di notifica invece di chiudere l'app quando chiudi la finestra",
-    "accent_custom": "Colore personalizzato"
+    "accent_custom": "Colore personalizzato",
+    "email_change_password": "Password attuale (necessaria per cambiare l'indirizzo e-mail)",
+    "email_change_password_required": "Inserisci la password attuale per cambiare l'indirizzo e-mail."
   },
   "dm": {
     "title": "Chat",

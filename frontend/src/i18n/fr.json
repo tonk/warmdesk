@@ -938,7 +938,9 @@
     "tray_icon_hint": "Afficher l'icône dans la zone de notification avec un indicateur de messages non lus",
     "close_to_tray": "Réduire dans la zone de notification",
     "close_to_tray_hint": "Réduit l'application dans la zone de notification au lieu de quitter en fermant la fenêtre",
-    "accent_custom": "Couleur personnalisée"
+    "accent_custom": "Couleur personnalisée",
+    "email_change_password": "Mot de passe actuel (nécessaire pour changer votre adresse e-mail)",
+    "email_change_password_required": "Saisissez votre mot de passe actuel pour changer votre adresse e-mail."
   },
   "dm": {
     "title": "Discussions",

@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/services"
+	"sync/atomic"
 )
 
 const (
@@ -97,13 +98,21 @@ func AdminOnly() gin.HandlerFunc {
 	}
 }
 
+var metricsDeniedAt atomic.Int64
+
 // MetricsAuth allows admin and metrics roles (read-only Prometheus scraper accounts).
 func MetricsAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, _ := c.Get(ContextGlobalRole)
 		if role != "admin" && role != "metrics" {
-			database.SaveSetting("metrics_last_access", time.Now().UTC().Format(time.RFC3339))
-			database.SaveSetting("metrics_last_access_success", "false")
+			// Record the refusal at most once a minute: any logged-in user
+			// can call this endpoint, and two setting writes per request
+			// would let them load the database at will.
+			now := time.Now()
+			if last := metricsDeniedAt.Load(); now.Unix()-last >= 60 && metricsDeniedAt.CompareAndSwap(last, now.Unix()) {
+				database.SaveSetting("metrics_last_access", now.UTC().Format(time.RFC3339))
+				database.SaveSetting("metrics_last_access_success", "false")
+			}
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 			return
 		}

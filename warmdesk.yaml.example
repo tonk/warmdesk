@@ -76,6 +76,16 @@ smtp:
 # Generate one with: openssl rand -hex 32
 jwt_secret: "change-me-in-production"
 
+# Key that encrypts the SMTP and IMAP passwords and the IMAP OAuth tokens in
+# the database (AES-256-GCM), so a database dump or backup alone does not
+# reveal them. Optional but recommended; at least 32 characters.
+# Values saved earlier are encrypted at the next start. Keep this key: a
+# backup restored elsewhere needs the same key, otherwise those passwords
+# read as empty and must be entered again in Admin → Settings.
+# Generate one with: openssl rand -hex 32
+# Env var override: SECRETS_KEY
+# secrets_key: ""
+
 # Comma-separated list of allowed CORS origins.
 # Do NOT use * in production — the server will refuse to start with gin_mode: release and a wildcard here.
 # Example: "https://desk.example.com"

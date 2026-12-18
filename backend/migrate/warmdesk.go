@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"strings"
@@ -498,8 +499,8 @@ func WriteProject(baseURL, token string, p *Project, columnMap map[string]string
 		CustomerID  uint   `json:"customer_id"`
 	}
 	prefix := strings.ToUpper(slug)
-	if len(prefix) > 3 {
-		prefix = prefix[:3]
+	if r := []rune(prefix); len(r) > 3 {
+		prefix = string(r[:3])
 	}
 	if explicitPrefix != "" {
 		prefix = strings.ToUpper(explicitPrefix)
@@ -789,12 +790,16 @@ type tempAPIKey struct {
 func mintTempAPIKey(baseURL, token string, userID uint) (tempAPIKey, error) {
 	hdrs := map[string]string{"Authorization": "Bearer " + token}
 	type createKeyReq struct {
-		Name string `json:"name"`
+		Name      string    `json:"name"`
+		ExpiresAt time.Time `json:"expires_at"`
 	}
+	// The key expires by itself after a day, so it does not stay valid when
+	// the revoke at the end of the import fails (servers before v0.58.0
+	// ignore expires_at; revoke is then the only cleanup).
 	data, status, err := cwDo("POST",
 		fmt.Sprintf("%s/api/v1/admin/users/%d/api-keys", baseURL, userID),
 		hdrs,
-		createKeyReq{Name: "ryver-migration (temporary)"},
+		createKeyReq{Name: "ryver-migration (temporary)", ExpiresAt: time.Now().Add(24 * time.Hour).UTC()},
 	)
 	if err != nil {
 		return tempAPIKey{}, err
@@ -816,10 +821,14 @@ func mintTempAPIKey(baseURL, token string, userID uint) (tempAPIKey, error) {
 // an import that already wrote everything shouldn't fail on cleanup.
 func revokeTempAPIKey(baseURL, token string, userID, keyID uint) {
 	hdrs := map[string]string{"Authorization": "Bearer " + token}
-	cwDo("DELETE", //nolint:errcheck
+	_, status, err := cwDo("DELETE",
 		fmt.Sprintf("%s/api/v1/admin/users/%d/api-keys/%d", baseURL, userID, keyID),
 		hdrs, nil,
 	)
+	if err != nil || status >= 300 {
+		log.Printf("warning: could not revoke temporary API key %d of user %d (status %d, %v); "+
+			"it expires within 24 hours, or delete it in Admin → Users → API Keys", keyID, userID, status, err)
+	}
 }
 
 // authorHeaders returns the HTTP headers to use so a comment/reply/topic

@@ -55,9 +55,7 @@ func autoCreateTimeEntry(userID, cardID uint, minutes int, description string) u
 	}
 
 	desc := description
-	if len(desc) > 255 {
-		desc = desc[:255]
-	}
+	desc = truncateRunes(desc, 255)
 
 	today := time.Now().Truncate(24 * time.Hour)
 	entry := models.TimeEntry{

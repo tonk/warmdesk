@@ -33,6 +33,10 @@
               <label class="form-label" for="settings-email">{{ $t('auth.email') }}</label>
               <input id="settings-email" class="form-input" v-model="form.email" type="email" :placeholder="$t('auth.email')" />
             </div>
+            <div v-if="emailChanged" class="form-group">
+              <label class="form-label" for="settings-email-pw">{{ $t('settings.email_change_password') }}</label>
+              <input id="settings-email-pw" class="form-input" type="password" v-model="emailPassword" autocomplete="current-password" required />
+            </div>
             <div class="form-group">
               <label class="form-label" for="settings-avatar-url">{{ $t('settings.avatar_url') }}</label>
               <div style="display:flex;gap:8px;align-items:center">
@@ -804,6 +808,10 @@ async function clearAvatar() {
   await saveProfile()
 }
 
+const emailPassword = ref('')
+const emailChanged = computed(() =>
+  !!form.value.email && form.value.email.trim().toLowerCase() !== (auth.user?.email || '').toLowerCase())
+
 async function saveProfile() {
   savingProfile.value = true
   try {
@@ -812,6 +820,7 @@ async function saveProfile() {
       last_name: form.value.last_name,
       display_name: form.value.display_name,
       email: form.value.email,
+      ...(emailChanged.value ? { current_password: emailPassword.value } : {}),
       avatar_url: form.value.avatar_url,
       locale: form.value.locale,
       theme: form.value.theme,
@@ -851,8 +860,13 @@ async function saveProfile() {
     applyUserPreferences(auth.user)
     setTheme(form.value.theme)
     setAccentColor(form.value.accent_color)
+    emailPassword.value = ''
     ui.success('Profile saved')
   } catch (e) {
+    if (e.response?.data?.code === 'current_password_required') {
+      ui.error($t('settings.email_change_password_required'))
+      return
+    }
     ui.error(e.response?.data?.error || 'Failed to save profile')
   } finally {
     savingProfile.value = false

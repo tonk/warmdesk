@@ -974,7 +974,9 @@
     "tray_icon_hint": "Visa ikon i systemfältet med indikator för olästa",
     "close_to_tray": "Stäng till systemfältet",
     "close_to_tray_hint": "Minimera till systemfältet istället för att avsluta när fönstret stängs",
-    "accent_custom": "Anpassad färg"
+    "accent_custom": "Anpassad färg",
+    "email_change_password": "Nuvarande lösenord (krävs för att ändra din e-postadress)",
+    "email_change_password_required": "Ange ditt nuvarande lösenord för att ändra din e-postadress."
   },
   "dm": {
     "title": "Chattar",

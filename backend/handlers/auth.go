@@ -17,7 +17,9 @@ import (
 	"github.com/tonk/warmdesk/middleware"
 	"github.com/tonk/warmdesk/models"
 	"github.com/tonk/warmdesk/services"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"sync"
 )
 
 type AuthHandler struct {
@@ -116,12 +118,11 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		FontSize:       defs["font_size"],
 	}
 
-	// First user becomes admin
+	// The first user becomes admin. Checked after creating: of two
+	// registrations racing on an empty database only the lowest id wins.
 	var count int64
-	database.DB.Model(&models.User{}).Count(&count)
-	if count == 0 {
-		user.GlobalRole = "admin"
-	}
+	database.DB.Unscoped().Model(&models.User{}).Count(&count)
+	firstUser := count == 0
 
 	if err := database.DB.Create(&user).Error; err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") || strings.Contains(err.Error(), "unique") || strings.Contains(err.Error(), "Duplicate") {
@@ -132,6 +133,15 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		authLog(c, "register_failed", 0, "", "username="+req.Username+" reason=internal_error")
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		return
+	}
+
+	if firstUser {
+		var minID uint
+		if err := database.DB.Unscoped().Model(&models.User{}).Select("MIN(id)").Scan(&minID).Error; err == nil && minID == user.ID {
+			if database.DB.Model(&user).Update("global_role", "admin").Error == nil {
+				user.GlobalRole = "admin"
+			}
+		}
 	}
 
 	tokens, err := h.issueTokens(user)
@@ -171,8 +181,20 @@ func (h *AuthHandler) Login(c *gin.Context) {
 			dbLookupError(c, "login", err)
 			return
 		}
+		// Spend the same bcrypt time as for a real account, so the response
+		// time does not tell whether the login name exists.
+		h.authSvc.CheckPassword(dummyPasswordHash(), req.Password)
 		authLog(c, "login_failed", 0, "", "login="+req.Login+" reason=unknown_user")
 		recordEvent(c.ClientIP(), clientStr(c), 0, req.Login, "login_failed", "unknown_user")
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+		return
+	}
+
+	// The password is checked first: "account deactivated" is only told to
+	// someone who knows the password, never used to probe for accounts.
+	if !h.authSvc.CheckPassword(user.PasswordHash, req.Password) {
+		authLog(c, "login_failed", user.ID, user.Username, "reason=wrong_password")
+		recordEvent(c.ClientIP(), clientStr(c), user.ID, user.Username, "login_failed", "wrong_password")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
@@ -181,13 +203,6 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		authLog(c, "login_failed", user.ID, user.Username, "reason=account_deactivated")
 		recordEvent(c.ClientIP(), clientStr(c), user.ID, user.Username, "login_failed", "account_deactivated")
 		c.JSON(http.StatusForbidden, gin.H{"error": "account deactivated"})
-		return
-	}
-
-	if !h.authSvc.CheckPassword(user.PasswordHash, req.Password) {
-		authLog(c, "login_failed", user.ID, user.Username, "reason=wrong_password")
-		recordEvent(c.ClientIP(), clientStr(c), user.ID, user.Username, "login_failed", "wrong_password")
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
 
@@ -338,6 +353,7 @@ func (h *AuthHandler) UpdateMe(c *gin.Context) {
 		LastName                string  `json:"last_name"`
 		DisplayName             string  `json:"display_name"`
 		Email                   string  `json:"email"`
+		CurrentPassword         string  `json:"current_password"`
 		AvatarURL               *string `json:"avatar_url"`
 		Locale                  string  `json:"locale"`
 		Theme                   string  `json:"theme"`
@@ -391,8 +407,24 @@ func (h *AuthHandler) UpdateMe(c *gin.Context) {
 	if req.DisplayName != "" {
 		updates["display_name"] = req.DisplayName
 	}
+	emailChanged := false
 	if req.Email != "" {
-		updates["email"] = strings.ToLower(req.Email)
+		var current models.User
+		if err := database.DB.Select("id", "email", "password_hash").First(&current, userID).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+			return
+		}
+		if newEmail := strings.ToLower(strings.TrimSpace(req.Email)); newEmail != strings.ToLower(current.Email) {
+			// The e-mail address receives password-reset links: changing it
+			// with only a session (a stolen cookie, an unlocked computer)
+			// would hand over the account, so the password is required.
+			if req.CurrentPassword == "" || !h.authSvc.CheckPassword(current.PasswordHash, req.CurrentPassword) {
+				c.JSON(http.StatusForbidden, gin.H{"error": "current password required to change the e-mail address", "code": "current_password_required"})
+				return
+			}
+			updates["email"] = newEmail
+			emailChanged = true
+		}
 	}
 	var oldAvatarURL string
 	if req.AvatarURL != nil {
@@ -502,7 +534,7 @@ func (h *AuthHandler) UpdateMe(c *gin.Context) {
 
 	var user models.User
 	database.DB.First(&user, userID)
-	if req.Email != "" {
+	if emailChanged {
 		recordEvent(c.ClientIP(), clientStr(c), user.ID, user.Username, "email_changed", "")
 	}
 	c.JSON(http.StatusOK, user)
@@ -615,7 +647,7 @@ func (h *AuthHandler) MFAVerify(c *gin.Context) {
 		return
 	}
 
-	if !user.TOTPEnabled || !h.authSvc.VerifyTOTP(user.TOTPSecret, req.Code) {
+	if !user.TOTPEnabled || !h.authSvc.ConsumeTOTP(user.ID, user.TOTPSecret, req.Code) {
 		authLog(c, "mfa_verify_failed", user.ID, user.Username, "reason=invalid_code")
 		recordEvent(c.ClientIP(), clientStr(c), user.ID, user.Username, "mfa_failed", "invalid_code")
 		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": "invalid_code"})
@@ -685,7 +717,7 @@ func (h *AuthHandler) MFASetup(c *gin.Context) {
 	}
 
 	// Store the secret but keep TOTP disabled until the user verifies with MFAEnable.
-	database.DB.Model(&user).Update("totp_secret", secret)
+	database.DB.Model(&user).Updates(map[string]any{"totp_secret": secret, "totp_last_step": 0})
 
 	c.JSON(http.StatusOK, gin.H{"secret": secret, "uri": uri})
 }
@@ -713,7 +745,7 @@ func (h *AuthHandler) MFAEnable(c *gin.Context) {
 		return
 	}
 
-	if !h.authSvc.VerifyTOTP(user.TOTPSecret, req.Code) {
+	if !h.authSvc.ConsumeTOTP(user.ID, user.TOTPSecret, req.Code) {
 		authLog(c, "mfa_enable_failed", user.ID, user.Username, "reason=invalid_code")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid code"})
 		return
@@ -1223,4 +1255,21 @@ func (h *AuthHandler) RevokeAllTrustedDevices(c *gin.Context) {
 	database.DB.Where("user_id = ?", userID).Delete(&models.MFATrustedDevice{})
 	clearMFATrustCookie(c)
 	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+var (
+	dummyHashOnce sync.Once
+	dummyHash     string
+)
+
+// dummyPasswordHash is a bcrypt hash (same cost as real ones) of a random
+// password, compared against when a login name does not exist.
+func dummyPasswordHash() string {
+	dummyHashOnce.Do(func() {
+		h, err := bcrypt.GenerateFromPassword([]byte(randomHex(16)), services.BcryptCost)
+		if err == nil {
+			dummyHash = string(h)
+		}
+	})
+	return dummyHash
 }

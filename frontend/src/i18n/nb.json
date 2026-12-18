@@ -974,7 +974,9 @@
     "tray_icon_hint": "Vis ikon i systemstatusfeltet med indikator for uleste",
     "close_to_tray": "Lukk til systemstatusfelt",
     "close_to_tray_hint": "Minimer til systemstatusfeltet i stedet for å avslutte når vinduet lukkes",
-    "accent_custom": "Egendefinert farge"
+    "accent_custom": "Egendefinert farge",
+    "email_change_password": "Nåværende passord (kreves for å endre e-postadressen)",
+    "email_change_password_required": "Skriv inn ditt nåværende passord for å endre e-postadressen."
   },
   "dm": {
     "title": "Chatter",

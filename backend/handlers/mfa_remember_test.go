@@ -233,6 +233,9 @@ func TestMFAVerifyRememberDaysRespectsPolicy(t *testing.T) {
 
 	mfaToken, err = authSvc.IssueMFAToken(user.ID, user.Username)
 	require.NoError(t, err)
+	// A code is accepted once; forget the used step so the same code can
+	// stand in for the next login here.
+	database.DB.Model(&models.User{}).Where("id = ?", user.ID).Update("totp_last_step", 0)
 	w7 := verify(7)
 	assert.Equal(t, http.StatusOK, w7.Code)
 	database.DB.Model(&models.MFATrustedDevice{}).Where("user_id = ?", user.ID).Count(&count)

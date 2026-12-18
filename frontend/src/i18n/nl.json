@@ -938,7 +938,9 @@
     "tray_icon_hint": "Toon systeemvakpictogram met ongelezen-indicator",
     "close_to_tray": "Sluiten naar systeemvak",
     "close_to_tray_hint": "Minimaliseer naar systeemvak in plaats van afsluiten bij het sluiten van het venster",
-    "accent_custom": "Aangepaste kleur"
+    "accent_custom": "Aangepaste kleur",
+    "email_change_password": "Huidig wachtwoord (nodig om je e-mailadres te wijzigen)",
+    "email_change_password_required": "Vul je huidige wachtwoord in om je e-mailadres te wijzigen."
   },
   "dm": {
     "title": "Chats",

@@ -43,6 +43,7 @@ import (
 	"github.com/tonk/warmdesk/docs"
 	"github.com/tonk/warmdesk/handlers"
 	"github.com/tonk/warmdesk/router"
+	"github.com/tonk/warmdesk/secrets"
 	"github.com/tonk/warmdesk/services"
 	"github.com/tonk/warmdesk/staticweb"
 	"github.com/tonk/warmdesk/ws"
@@ -158,6 +159,12 @@ func main() {
 	if len(cfg.JWTSecret) < 32 {
 		log.Fatal("jwt_secret must be at least 32 characters")
 	}
+	if err := secrets.Configure(cfg.SecretsKey); err != nil {
+		log.Fatalf("refusing to start: %v", err)
+	}
+	if cfg.SecretsKey == "" {
+		log.Println("WARNING: secrets_key is not set — SMTP/IMAP passwords and OAuth tokens are stored as plain text in the database (and in backups). Set secrets_key (SECRETS_KEY) to encrypt them.")
+	}
 	if cfg.GinMode == "release" && strings.Contains(cfg.AllowedOrigins, "*") {
 		log.Fatal("refusing to start: allowed_origins contains '*' which disables CORS protection — remove the wildcard or restrict to specific origins")
 	}
@@ -206,6 +213,7 @@ func main() {
 		log.Fatalf("database init failed: %v", err)
 	}
 	handlers.MigrateWebhookTokenHashes()
+	handlers.EncryptStoredSecrets()
 	handlers.StartBackupScheduler()
 	if cfg.AppMode != "timetracking" && cfg.AppMode != "board" {
 		services.SeedResolutionCodes()

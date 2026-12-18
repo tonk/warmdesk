@@ -974,7 +974,9 @@
     "tray_icon_hint": "Sýna tákn í kerfisbakka með merki um ólesin skilaboð",
     "close_to_tray": "Loka í kerfisbakka",
     "close_to_tray_hint": "Lágmarka í kerfisbakka í stað þess að loka forritinu þegar glugganum er lokað",
-    "accent_custom": "Sérsniðinn litur"
+    "accent_custom": "Sérsniðinn litur",
+    "email_change_password": "Núverandi lykilorð (þarf til að breyta netfanginu)",
+    "email_change_password_required": "Sláðu inn núverandi lykilorð til að breyta netfanginu."
   },
   "dm": {
     "title": "Spjall",

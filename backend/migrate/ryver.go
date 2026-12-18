@@ -917,7 +917,7 @@ func DumpChatHistory(cfg PlatformConfig, path string) error {
 	if err := json.Indent(&pretty, data, "", "  "); err != nil {
 		return fmt.Errorf("indent json: %w", err)
 	}
-	return os.WriteFile(path, pretty.Bytes(), 0o644)
+	return writePrivateFile(path, pretty.Bytes())
 }
 
 func DumpFirstTask(cfg PlatformConfig, ref, path string) error {
@@ -1012,5 +1012,15 @@ func DumpFirstTask(cfg PlatformConfig, ref, path string) error {
 	if err != nil {
 		return fmt.Errorf("marshal dump: %w", err)
 	}
-	return os.WriteFile(path, data, 0o644)
+	return writePrivateFile(path, data)
+}
+
+// writePrivateFile writes a debug dump readable by its owner only: dumps hold
+// private chat history and task comments. An existing file is tightened too
+// (os.WriteFile only applies the mode when it creates the file).
+func writePrivateFile(path string, data []byte) error {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		return err
+	}
+	return os.Chmod(path, 0o600)
 }

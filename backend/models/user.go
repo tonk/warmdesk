@@ -70,9 +70,12 @@ type User struct {
 	LunchBreakMinutes       int            `gorm:"default:30" json:"lunch_break_minutes"`
 	TOTPSecret              string         `gorm:"size:64" json:"-"`
 	TOTPEnabled             bool           `gorm:"default:false" json:"totp_enabled"`
-	PasswordResetToken      string         `gorm:"size:64;index" json:"-"`
-	PasswordResetExpiry     *time.Time     `json:"-"`
-	PasswordChangedAt       *time.Time     `json:"password_changed_at"`
+	// TOTPLastStep is the 30-second time step of the last accepted TOTP
+	// code; a code of that step or earlier is refused (no replay).
+	TOTPLastStep        int64      `gorm:"default:0" json:"-"`
+	PasswordResetToken  string     `gorm:"size:64;index" json:"-"`
+	PasswordResetExpiry *time.Time `json:"-"`
+	PasswordChangedAt   *time.Time `json:"password_changed_at"`
 	// TokenVersion is embedded in refresh tokens; bumping it (password change
 	// or reset, deactivation) invalidates every outstanding refresh token.
 	TokenVersion       int  `gorm:"not null;default:0" json:"-"`

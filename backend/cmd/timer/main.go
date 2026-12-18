@@ -54,7 +54,9 @@ Names match case-insensitively; a unique part of a name is enough.
 
 Global flags (before the command):
   --url URL        WarmDesk base URL          (env WARMDESK_URL)
-  --key KEY        personal API key           (env WARMDESK_API_KEY)
+  --key KEY        personal API key           (env WARMDESK_API_KEY; the
+                   flag is visible in the process list, prefer the
+                   environment or the config file)
   --config FILE    config file with url:, api_key:, and the optional
                    project: and customer: defaults for start
                    (env WARMDESK_PROJECT, WARMDESK_CUSTOMER)
@@ -158,6 +160,11 @@ func run(args []string, out io.Writer, now time.Time) error {
 		return nil
 	}
 
+	if *flagKey != "" {
+		// Other local users can read a process's arguments (ps, /proc).
+		fmt.Fprintln(os.Stderr, "warmdesk-timer: warning: --key is visible to other users in the process list; "+
+			"use WARMDESK_API_KEY or api_key: in the config file instead")
+	}
 	cfg, err := loadConfig(*configPath, *flagURL, *flagKey, explicitConfig)
 	if err != nil {
 		return err

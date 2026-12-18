@@ -206,9 +206,13 @@ type HelpdeskSettings struct {
 // LoadHelpdeskSettings reads the helpdesk settings, filling in defaults.
 func LoadHelpdeskSettings() HelpdeskSettings {
 	s := HelpdeskSettings{ResolvedAutoCloseDays: 5}
-	// "key" is a reserved word in MySQL, so filter in Go rather than in SQL.
+	// "key" is a reserved word in MySQL; a map condition lets GORM quote it,
+	// so only these four rows are read (this runs every minute).
 	var rows []models.SystemSetting
-	database.DB.Find(&rows)
+	database.DB.Where(map[string]any{"key": []string{
+		SettingHelpdeskPriorityMatrix, SettingHelpdeskResolvedAutoClose,
+		SettingHelpdeskRequireResolution, SettingHelpdeskMajorIncidentGroup,
+	}}).Find(&rows)
 	for _, r := range rows {
 		switch r.Key {
 		case SettingHelpdeskPriorityMatrix:

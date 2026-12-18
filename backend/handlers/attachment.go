@@ -87,7 +87,7 @@ func UploadAttachment(c *gin.Context) {
 	// Verify the uploader has access to the claimed owner entity before accepting the file.
 	if middleware.GetGlobalRole(c) != "admin" {
 		probe := models.Attachment{OwnerType: ownerType, OwnerID: uint(ownerID)}
-		if err := checkAttachmentAccess(probe, userID, middleware.GetGlobalRole(c)); err != nil {
+		if err := checkAttachmentWrite(probe, userID, middleware.GetGlobalRole(c)); err != nil {
 			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 			return
 		}
@@ -200,6 +200,39 @@ func DownloadAttachment(c *gin.Context) {
 	c.File(path)
 }
 
+// checkAttachmentWrite decides who may add a file to an owner: being able to
+// see it is not enough. Messages and comments take files only from their own
+// author (the UI uploads right after posting), a card from project members
+// (not viewers); a ticket follows the ticket's own read rules.
+func checkAttachmentWrite(a models.Attachment, userID uint, role string) error {
+	if err := checkAttachmentAccess(a, userID, role); err != nil {
+		return err
+	}
+	var author uint
+	switch a.OwnerType {
+	case "card":
+		var card models.Card
+		if err := database.DB.Select("project_id").First(&card, a.OwnerID).Error; err != nil {
+			return services.ErrForbidden
+		}
+		return services.RequireProjectRole(card.ProjectID, userID, "", "member")
+	case "card_comment":
+		database.DB.Model(&models.CardComment{}).Where("id = ?", a.OwnerID).Select("user_id").Scan(&author)
+	case "chat_message":
+		database.DB.Model(&models.ChatMessage{}).Where("id = ?", a.OwnerID).Select("user_id").Scan(&author)
+	case "conv_message":
+		database.DB.Model(&models.ConversationMessage{}).Where("id = ?", a.OwnerID).Select("sender_id").Scan(&author)
+	case "ticket_message":
+		database.DB.Model(&models.TicketMessage{}).Where("id = ?", a.OwnerID).Select("user_id").Scan(&author)
+	default:
+		return nil
+	}
+	if author != userID {
+		return services.ErrForbidden
+	}
+	return nil
+}
+
 // checkAttachmentAccess verifies that userID is allowed to access attachment a
 // based on its owner_type and owner_id.
 func checkAttachmentAccess(a models.Attachment, userID uint, role string) error {
@@ -293,9 +326,13 @@ func DeleteAttachment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 		return
 	}
-	if a.UploaderID != userID && globalRole != "admin" {
-		c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
-		return
+	if globalRole != "admin" {
+		// The uploader may delete, but only while they can still see the
+		// owner (not after leaving the project, conversation or customer).
+		if a.UploaderID != userID || checkAttachmentAccess(a, userID, globalRole) != nil {
+			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
 	}
 
 	uploadDir := "./uploads"

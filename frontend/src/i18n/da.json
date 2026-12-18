@@ -974,7 +974,9 @@
     "tray_icon_hint": "Vis ikon i systembakken med indikator for ulæste",
     "close_to_tray": "Luk til systembakken",
     "close_to_tray_hint": "Minimer til systembakken i stedet for at afslutte, når vinduet lukkes",
-    "accent_custom": "Brugerdefineret farve"
+    "accent_custom": "Brugerdefineret farve",
+    "email_change_password": "Nuværende adgangskode (kræves for at ændre din e-mailadresse)",
+    "email_change_password_required": "Indtast din nuværende adgangskode for at ændre din e-mailadresse."
   },
   "dm": {
     "title": "Chats",

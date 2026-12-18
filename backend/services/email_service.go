@@ -10,10 +10,14 @@ import (
 	"regexp"
 	"strings"
 
+	"crypto/tls"
+	"errors"
 	"github.com/tonk/warmdesk/config"
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/models"
 	appws "github.com/tonk/warmdesk/ws"
+	"net"
+	"time"
 )
 
 // RFC 5322 §2.1.1: each line must not exceed 998 characters.
@@ -246,13 +250,78 @@ func (s *EmailService) from(cfg config.SMTPConfig) string {
 	return cfg.From
 }
 
+// smtpSlots limits concurrent SMTP sessions; notifications are sent from
+// goroutines, so a burst would otherwise open a connection per mail.
+var smtpSlots = make(chan struct{}, 4)
+
+// smtpTimeout bounds one whole SMTP session. smtp.SendMail has none, so a
+// server that stops answering kept every sending goroutine forever.
+const smtpTimeout = 60 * time.Second
+
 func (s *EmailService) deliver(cfg config.SMTPConfig, from string, to []string, msg string) error {
 	var auth smtp.Auth
 	if cfg.Username != "" {
 		auth = smtp.PlainAuth("", cfg.Username, cfg.Password, cfg.Host)
 	}
 	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
-	return smtp.SendMail(addr, auth, envelopeAddress(from), to, []byte(msg))
+	smtpSlots <- struct{}{}
+	defer func() { <-smtpSlots }()
+	return sendMailTimeout(addr, cfg.Host, auth, envelopeAddress(from), to, []byte(msg), smtpTimeout)
+}
+
+// sendMailTimeout is smtp.SendMail with a deadline on the connection.
+func sendMailTimeout(addr, host string, auth smtp.Auth, from string, to []string, msg []byte, timeout time.Duration) error {
+	for _, a := range append([]string{from}, to...) {
+		if strings.ContainsAny(a, "\r\n") {
+			return errors.New("smtp: address contains CR or LF")
+		}
+	}
+	conn, err := net.DialTimeout("tcp", addr, timeout)
+	if err != nil {
+		return err
+	}
+	_ = conn.SetDeadline(time.Now().Add(timeout))
+	c, err := smtp.NewClient(conn, host)
+	if err != nil {
+		conn.Close()
+		return err
+	}
+	defer c.Close()
+	if err := c.Hello("localhost"); err != nil {
+		return err
+	}
+	if ok, _ := c.Extension("STARTTLS"); ok {
+		if err := c.StartTLS(&tls.Config{ServerName: host}); err != nil {
+			return err
+		}
+	}
+	if auth != nil {
+		if ok, _ := c.Extension("AUTH"); !ok {
+			return errors.New("smtp: server doesn't support AUTH")
+		}
+		if err := c.Auth(auth); err != nil {
+			return err
+		}
+	}
+	if err := c.Mail(from); err != nil {
+		return err
+	}
+	for _, r := range to {
+		if err := c.Rcpt(r); err != nil {
+			return err
+		}
+	}
+	w, err := c.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write(msg); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return c.Quit()
 }
 
 // NotificationService sends in-app and email notifications.
@@ -293,8 +362,8 @@ func (ns *NotificationService) NotifyMentions(body string, senderID uint, contex
 	}
 
 	preview := body
-	if len(preview) > 120 {
-		preview = preview[:120] + "..."
+	if r := []rune(preview); len(r) > 120 {
+		preview = string(r[:120]) + "..."
 	}
 
 	var users []models.User
@@ -380,8 +449,8 @@ func (ns *NotificationService) NotifyNewDM(msg models.ConversationMessage, sende
 			continue
 		}
 		preview := msg.Body
-		if len(preview) > 100 {
-			preview = preview[:100] + "..."
+		if r := []rune(preview); len(r) > 100 {
+			preview = string(r[:100]) + "..."
 		}
 		preview = strings.TrimSpace(preview)
 		subject := fmt.Sprintf("New message from %s", sender.DisplayName)

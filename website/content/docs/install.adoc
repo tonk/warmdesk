@@ -117,6 +117,11 @@ Every YAML key has a matching environment variable override (e.g. `port` → `PO
 |_(none — required)_
 |HS256 signing secret; server refuses to start at default value
 
+|`secrets_key`
+|`SECRETS_KEY`
+|_(empty — plain text)_
+|Encrypts SMTP/IMAP passwords and IMAP OAuth tokens in the database (min. 32 characters). Keep it: a backup restored elsewhere needs the same key
+
 |`db_driver`
 |`DB_DRIVER`
 |`sqlite`
@@ -326,6 +331,7 @@ The seeder prints the credentials of the created demo accounts to stdout.
 == Security checklist
 
 * [ ] `jwt_secret` is a long random string (not the default)
+* [ ] `secrets_key` is set (32+ random characters) and stored safely
 * [ ] `gin_mode` is `release` in production
 * [ ] `allowed_origins` lists only your actual domain(s)
 * [ ] `db_tls_mode: verify-full` is set for remote databases

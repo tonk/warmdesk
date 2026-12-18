@@ -506,28 +506,41 @@ func AutoMigrate(db *gorm.DB) error {
 // that does not yet have one (i.e. groups created before this feature).
 func migrateGroupConversations(db *gorm.DB) error {
 	var groups []models.UserGroup
-	db.Where("conversation_id IS NULL").Find(&groups)
+	if err := db.Where("conversation_id IS NULL").Find(&groups).Error; err != nil {
+		return fmt.Errorf("list groups without conversation: %w", err)
+	}
 	for _, g := range groups {
-		var members []models.GroupMember
-		db.Where("group_id = ?", g.ID).Find(&members)
-		conv := models.Conversation{
-			Name:        g.Name,
-			Avatar:      g.Avatar,
-			IsGroup:     true,
-			CreatedByID: 0,
+		// One transaction per group: a failure leaves the group without a
+		// conversation (retried on the next start), never with a half one.
+		err := db.Transaction(func(tx *gorm.DB) error {
+			var members []models.GroupMember
+			if err := tx.Where("group_id = ?", g.ID).Find(&members).Error; err != nil {
+				return err
+			}
+			conv := models.Conversation{
+				Name:        g.Name,
+				Avatar:      g.Avatar,
+				IsGroup:     true,
+				CreatedByID: 0,
+			}
+			if err := tx.Create(&conv).Error; err != nil {
+				return err
+			}
+			now := time.Now()
+			for _, m := range members {
+				if err := tx.FirstOrCreate(&models.ConversationMember{}, models.ConversationMember{
+					ConversationID: conv.ID,
+					UserID:         m.UserID,
+					JoinedAt:       now,
+				}).Error; err != nil {
+					return err
+				}
+			}
+			return tx.Model(&models.UserGroup{}).Where("id = ?", g.ID).Update("conversation_id", conv.ID).Error
+		})
+		if err != nil {
+			log.Printf("migrate group %d (%s) to a conversation: %v", g.ID, g.Name, err)
 		}
-		if err := db.Create(&conv).Error; err != nil {
-			continue
-		}
-		now := time.Now()
-		for _, m := range members {
-			db.FirstOrCreate(&models.ConversationMember{}, models.ConversationMember{
-				ConversationID: conv.ID,
-				UserID:         m.UserID,
-				JoinedAt:       now,
-			})
-		}
-		db.Model(&g).Update("conversation_id", conv.ID)
 	}
 	return nil
 }

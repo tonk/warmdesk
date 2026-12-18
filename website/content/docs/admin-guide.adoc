@@ -431,6 +431,7 @@ WarmDesk refuses to start if:
 
 * `jwt_secret` is still the default value `change-me-in-production`
 * `jwt_secret` is shorter than 32 characters
+* `secrets_key` is set but shorter than 32 characters
 * `gin_mode` is `release` and `allowed_origins` contains `*`
 * `db_driver` is `mysql` and `db_dsn` lacks `parseTime=true` (without it every timestamp read silently fails, showing up as misleading "invalid credentials" / "not found" errors)
 * `app_mode` or `instance_mode` has an unknown value
@@ -441,6 +442,7 @@ A warning is logged when a remote database is used without TLS.
 === Security checklist
 
 * [ ] `jwt_secret` is a long random string (e.g. `openssl rand -hex 32`)
+* [ ] `secrets_key` is set (e.g. `openssl rand -hex 32`), so SMTP/IMAP passwords are encrypted in the database and backups
 * [ ] `gin_mode: release` in production
 * [ ] `allowed_origins` lists only your actual domain(s)
 * [ ] `db_tls_mode: verify-full` for remote databases
@@ -474,7 +476,7 @@ Requirements:
 
 * All instances share the same PostgreSQL or MySQL database (not SQLite)
 * Redis is required for WebSocket pub/sub across instances
-* All instances mount the same shared `upload_dir` (e.g. NFS) and use the same `jwt_secret`
+* All instances mount the same shared `upload_dir` (e.g. NFS) and use the same `jwt_secret` and `secrets_key`
 * Sticky sessions are *not* required — WebSocket connections are handled per-instance and bridged via Redis
 * Enable scheduled backups on exactly one instance, to avoid overlapping runs
 
@@ -552,6 +554,7 @@ It is idempotent — it exits early if demo data is already present (detected by
 
 `GET /api/v1/metrics` exposes a standard Prometheus scrape endpoint.
 Accessible to users with the `metrics` or `admin` global role.
+When a database query fails it answers `503` instead of reporting zeros, so the failed scrape shows up in Prometheus.
 
 === Setup
 

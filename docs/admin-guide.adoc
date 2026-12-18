@@ -92,6 +92,12 @@ jwt_secret: "change-me-in-production"
 # JWT_SECRET — HS256 signing key
 # Generate: openssl rand -hex 32
 
+# secrets_key: ""
+# SECRETS_KEY — encrypts SMTP/IMAP passwords and IMAP OAuth tokens in the
+# database (min. 32 characters; empty = plain text). Keep it with your
+# backups: restoring elsewhere needs the same key.
+# Generate: openssl rand -hex 32
+
 # Web assets
 web_dir: "./web"
 # WEB_DIR — compiled frontend (required in prod)
@@ -786,6 +792,7 @@ They cannot remove themselves from the customer (prevents self-lockout).
 
 `GET /api/v1/metrics` returns operational metrics in Prometheus text format.
 Accessible to `admin` and `metrics` roles.
+When a database query fails the endpoint answers `503` instead of reporting zeros, so the scrape fails and Prometheus's `up` metric shows it.
 
 A ready-made Prometheus scrape config is in *`docs/prometheus.yml`*.
 Minimal example:
@@ -1996,6 +2003,7 @@ All files in `./backups/` are listed in the tab with filename, size, and creatio
 A confirmation prompt is shown before either option proceeds.
 * *Download* — downloads the backup file directly to your browser. Useful for offsite storage or transferring backups to another server.
 * *Delete* — removes the backup file from disk after confirmation.
+* *Passwords in backups* — with `secrets_key` set, the SMTP and IMAP passwords and OAuth tokens in a backup are encrypted with that key. Restoring on a server with another key (or none) works, but those values read as empty and must be entered again under *Admin → Settings*; the server log names them.
 * *Import Backup* — uploads a backup file from your computer (e.g. downloaded from another WarmDesk server) into `./backups/` so it can be restored or merged like any locally created backup. Accepts `.tar.gz`, `.db`, or `.sql`. Immediately after a successful import you're asked the same Completely restart / Add to current data question as above.
 
 Every backup, restore, merge, and import operation is logged to the server log with the filename, database driver, user ID, and client IP.
@@ -2324,6 +2332,7 @@ Before exposing WarmDesk to the internet:
 * [ ] Changed `JWT_SECRET` to a randomly generated 32-byte hex string
 * [ ] Set `ALLOWED_ORIGINS` to the exact production domain
 * [ ] Set `BASE_URL` to the public URL — password-reset mails need it (the server logs a warning at startup when it is empty)
+* [ ] Set `SECRETS_KEY` (32+ random characters) so SMTP/IMAP passwords are encrypted in the database and backups, and store it safely — a restore on another server needs it
 * [ ] Running behind HTTPS (TLS termination at the reverse proxy)
 * [ ] `GIN_MODE=release` (suppresses debug output)
 * [ ] `API_LOG=false` (or piped to a log file, not stdout)

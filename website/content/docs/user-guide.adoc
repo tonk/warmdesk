@@ -33,12 +33,14 @@ By default the session expires after 60 minutes of inactivity; your administrato
 Click *Forgot password?* on the login page and enter your email address.
 If an account with that address exists, a reset link is sent immediately.
 The link is valid for one hour.
+Because reset links go to your e-mail address, changing that address in *Settings* also asks for your current password.
 
 === Multi-factor authentication (MFA)
 
 You can enable TOTP-based MFA from *Settings → Security*.
 Scan the QR code with an authenticator app (Aegis, Authy, Google Authenticator, etc.) and enter the 6-digit code to confirm.
 Once enabled, every login requires the one-time code after the password.
+Each code works once: if a login fails because the code was just used, wait for the next one.
 If your administrator allows it, you can mark a device as trusted to skip MFA on it for 7 or 30 days.
 When your administrator requires MFA, WarmDesk opens *Settings → Security* after you sign in and keeps you there until you have set up an authenticator app; MFA can then not be turned off.
 

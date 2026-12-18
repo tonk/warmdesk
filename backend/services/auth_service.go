@@ -1,20 +1,28 @@
 package services
 
 import (
+	"crypto/subtle"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
+	"github.com/tonk/warmdesk/database"
+	"github.com/tonk/warmdesk/models"
 	"golang.org/x/crypto/bcrypt"
 )
+
+// BcryptCost is the cost factor for every stored password hash.
+const BcryptCost = bcryptCost
 
 const bcryptCost = 12
 
 var (
-	ErrInvalidToken  = errors.New("invalid token")
-	ErrExpiredToken  = errors.New("token expired")
-	ErrInvalidCreds  = errors.New("invalid credentials")
+	ErrInvalidToken = errors.New("invalid token")
+	ErrExpiredToken = errors.New("token expired")
+	ErrInvalidCreds = errors.New("invalid credentials")
 )
 
 type Claims struct {
@@ -115,8 +123,43 @@ func (s *AuthService) GenerateTOTPSecret(username, issuer string) (secret, uri s
 }
 
 // VerifyTOTP validates a 6-digit TOTP code against the given base32 secret.
+// It does not stop replay; login paths use ConsumeTOTP.
 func (s *AuthService) VerifyTOTP(secret, code string) bool {
-	return totp.Validate(code, secret)
+	_, ok := MatchTOTPStep(secret, code, time.Now())
+	return ok
+}
+
+// MatchTOTPStep returns the 30-second time step (now ±1 step, the same
+// window as totp.Validate) whose code equals code.
+func MatchTOTPStep(secret, code string, now time.Time) (int64, bool) {
+	code = strings.TrimSpace(code)
+	if len(code) != 6 {
+		return 0, false
+	}
+	step := now.Unix() / 30
+	for _, d := range []int64{0, -1, 1} {
+		want, err := totp.GenerateCodeCustom(secret, time.Unix((step+d)*30, 0).UTC(), totp.ValidateOpts{
+			Period: 30, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1,
+		})
+		if err == nil && subtle.ConstantTimeCompare([]byte(want), []byte(code)) == 1 {
+			return step + d, true
+		}
+	}
+	return 0, false
+}
+
+// ConsumeTOTP verifies code for the user and records its time step, so the
+// same code (or an older one) cannot be used a second time. The conditional
+// update also makes two simultaneous requests with one code succeed once.
+func (s *AuthService) ConsumeTOTP(userID uint, secret, code string) bool {
+	step, ok := MatchTOTPStep(secret, code, time.Now())
+	if !ok {
+		return false
+	}
+	res := database.DB.Model(&models.User{}).
+		Where("id = ? AND totp_last_step < ?", userID, step).
+		Update("totp_last_step", step)
+	return res.Error == nil && res.RowsAffected == 1
 }
 
 // IssueWSTicket returns a 30-second JWT accepted only by the WebSocket upgrade endpoints.

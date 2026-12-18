@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"golang.org/x/term"
 )
 
 // Config holds all configuration for both export and import operations.
@@ -105,7 +107,7 @@ func LoadConfig(path string) (*Config, error) {
 	// Interactive prompts for required fields.
 	promptIfEmpty(&cfg.WarmDesk.URL, "WarmDesk URL")
 	promptIfEmpty(&cfg.WarmDesk.Username, "WarmDesk username")
-	promptIfEmpty(&cfg.WarmDesk.Password, "WarmDesk password")
+	promptSecretIfEmpty(&cfg.WarmDesk.Password, "WarmDesk password")
 	promptIfEmpty(&cfg.WarmDesk.Project, "WarmDesk project slug")
 	promptIfEmpty(&cfg.WarmDesk.Customer, "WarmDesk customer name")
 
@@ -173,4 +175,23 @@ func promptIfEmpty(field *string, label string) {
 	fmt.Printf("%s: ", label)
 	val, _ := stdinReader.ReadString('\n')
 	*field = strings.TrimSpace(val)
+}
+
+// promptSecretIfEmpty asks like promptIfEmpty but without echoing what is
+// typed when stdin is a terminal (piped input is read as before).
+func promptSecretIfEmpty(field *string, label string) {
+	if *field != "" {
+		return
+	}
+	fd := int(os.Stdin.Fd())
+	if !term.IsTerminal(fd) {
+		promptIfEmpty(field, label)
+		return
+	}
+	fmt.Printf("%s: ", label)
+	val, err := term.ReadPassword(fd)
+	fmt.Println()
+	if err == nil {
+		*field = strings.TrimSpace(string(val))
+	}
 }

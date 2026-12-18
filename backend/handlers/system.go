@@ -20,9 +20,11 @@ import (
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/middleware"
 	"github.com/tonk/warmdesk/models"
+	"github.com/tonk/warmdesk/secrets"
 	"github.com/tonk/warmdesk/services"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"sync"
 )
 
 const (
@@ -933,6 +935,14 @@ func GetGlobalDefaults() map[string]string {
 //     duplicate primary key. SQLite and PostgreSQL both report rows
 //     *matched*, which is why this never surfaced against SQLite.
 func saveSetting(key, value string) {
+	if secretSettingKeys[key] {
+		enc, err := secrets.Encrypt(value)
+		if err != nil {
+			log.Printf("system settings: cannot encrypt %q, not saved: %v", key, err)
+			return
+		}
+		value = enc
+	}
 	err := database.DB.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "key"}},
 		DoUpdates: clause.AssignmentColumns([]string{"value"}),
@@ -951,9 +961,54 @@ func loadAllSettings() map[string]string {
 	var settings []models.SystemSetting
 	database.DB.Find(&settings)
 	for _, s := range settings {
-		result[s.Key] = s.Value
+		v := s.Value
+		if secretSettingKeys[s.Key] {
+			plain, err := secrets.Decrypt(v)
+			if err != nil {
+				logSecretReadError(s.Key, err)
+			}
+			v = plain
+		}
+		result[s.Key] = v
 	}
 	return result
+}
+
+// secretSettingKeys are encrypted at rest when secrets_key is configured.
+var secretSettingKeys = map[string]bool{
+	settingSMTPPassword:     true,
+	settingIMAPPassword:     true,
+	settingIMAPAccessToken:  true,
+	settingIMAPRefreshToken: true,
+}
+
+var secretReadErrLogged sync.Map
+
+// logSecretReadError logs an undecryptable setting once per key (settings
+// are read on every request); the value then counts as empty.
+func logSecretReadError(key string, err error) {
+	if _, seen := secretReadErrLogged.LoadOrStore(key, true); !seen {
+		log.Printf("system settings: %q cannot be read and is treated as empty: %v — enter it again in Admin → Settings, or start with the secrets_key it was saved with", key, err)
+	}
+}
+
+// EncryptStoredSecrets encrypts secret settings that are still stored as
+// plain text, once secrets_key is configured. Run at startup.
+func EncryptStoredSecrets() {
+	if !secrets.Enabled() {
+		return
+	}
+	for key := range secretSettingKeys {
+		var row models.SystemSetting
+		if err := database.DB.Where(map[string]any{"key": key}).First(&row).Error; err != nil {
+			continue
+		}
+		if row.Value == "" || secrets.IsEncrypted(row.Value) {
+			continue
+		}
+		saveSetting(key, row.Value)
+		log.Printf("system settings: encrypted %q with secrets_key", key)
+	}
 }
 
 // isValidHHMM returns true if s is a valid 24-hour time string in HH:MM format.

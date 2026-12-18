@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -16,9 +17,12 @@ import (
 // Requires admin or metrics global role (enforced by MetricsAuth middleware).
 func GetMetrics(c *gin.Context) {
 	all := loadAllSettings()
+	// The first database error fails the scrape (503) instead of exporting
+	// zeros, so monitoring sees "down" rather than an empty system.
+	var dbErr error
 
 	var projects []models.Project
-	database.DB.Where("is_archived = ? AND deleted_at IS NULL", false).Find(&projects)
+	dbErr = firstErr(dbErr, database.DB.Where("is_archived = ? AND deleted_at IS NULL", false).Find(&projects).Error)
 
 	var buf strings.Builder
 
@@ -32,7 +36,7 @@ func GetMetrics(c *gin.Context) {
 	fmt.Fprintf(&buf, "# TYPE warmdesk_columns_total gauge\n")
 	for _, p := range projects {
 		var count int64
-		database.DB.Model(&models.Column{}).Where("project_id = ?", p.ID).Count(&count)
+		dbErr = firstErr(dbErr, database.DB.Model(&models.Column{}).Where("project_id = ?", p.ID).Count(&count).Error)
 		fmt.Fprintf(&buf, "warmdesk_columns_total{project=%q,project_name=%q} %d\n", p.Slug, p.Name, count)
 	}
 
@@ -41,15 +45,15 @@ func GetMetrics(c *gin.Context) {
 	fmt.Fprintf(&buf, "# TYPE warmdesk_cards_total gauge\n")
 	for _, p := range projects {
 		var columns []models.Column
-		database.DB.Where("project_id = ?", p.ID).Find(&columns)
+		dbErr = firstErr(dbErr, database.DB.Where("project_id = ?", p.ID).Find(&columns).Error)
 		for _, col := range columns {
 			var open, closed int64
-			database.DB.Model(&models.Card{}).
+			dbErr = firstErr(dbErr, database.DB.Model(&models.Card{}).
 				Where("column_id = ? AND closed = false AND deleted_at IS NULL", col.ID).
-				Count(&open)
-			database.DB.Model(&models.Card{}).
+				Count(&open).Error)
+			dbErr = firstErr(dbErr, database.DB.Model(&models.Card{}).
 				Where("column_id = ? AND closed = true AND deleted_at IS NULL", col.ID).
-				Count(&closed)
+				Count(&closed).Error)
 			fmt.Fprintf(&buf, "warmdesk_cards_total{project=%q,column=%q,status=\"open\"} %d\n",
 				p.Slug, col.Name, open)
 			fmt.Fprintf(&buf, "warmdesk_cards_total{project=%q,column=%q,status=\"closed\"} %d\n",
@@ -62,15 +66,15 @@ func GetMetrics(c *gin.Context) {
 	fmt.Fprintf(&buf, "# TYPE warmdesk_users_total gauge\n")
 	for _, role := range []string{"admin", "user", "viewer", "metrics", "backup", "apidocs", "customer"} {
 		var active, inactive int64
-		database.DB.Model(&models.User{}).Where("global_role = ? AND is_active = true AND deleted_at IS NULL", role).Count(&active)
-		database.DB.Model(&models.User{}).Where("global_role = ? AND is_active = false AND deleted_at IS NULL", role).Count(&inactive)
+		dbErr = firstErr(dbErr, database.DB.Model(&models.User{}).Where("global_role = ? AND is_active = true AND deleted_at IS NULL", role).Count(&active).Error)
+		dbErr = firstErr(dbErr, database.DB.Model(&models.User{}).Where("global_role = ? AND is_active = false AND deleted_at IS NULL", role).Count(&inactive).Error)
 		fmt.Fprintf(&buf, "warmdesk_users_total{role=%q,active=\"true\"} %d\n", role, active)
 		fmt.Fprintf(&buf, "warmdesk_users_total{role=%q,active=\"false\"} %d\n", role, inactive)
 	}
 
 	// warmdesk_customers_total
 	var customerTotal int64
-	database.DB.Model(&models.Customer{}).Count(&customerTotal)
+	dbErr = firstErr(dbErr, database.DB.Model(&models.Customer{}).Count(&customerTotal).Error)
 	fmt.Fprintf(&buf, "\n# HELP warmdesk_customers_total Total number of customers\n")
 	fmt.Fprintf(&buf, "# TYPE warmdesk_customers_total gauge\n")
 	fmt.Fprintf(&buf, "warmdesk_customers_total %d\n", customerTotal)
@@ -80,7 +84,7 @@ func GetMetrics(c *gin.Context) {
 	fmt.Fprintf(&buf, "# TYPE warmdesk_tickets_total gauge\n")
 	for _, status := range []string{"new", "open", "in_progress", "pending", "resolved", "pending_close", "closed"} {
 		var count int64
-		database.DB.Model(&models.Ticket{}).Where("status = ?", status).Count(&count)
+		dbErr = firstErr(dbErr, database.DB.Model(&models.Ticket{}).Where("status = ?", status).Count(&count).Error)
 		fmt.Fprintf(&buf, "warmdesk_tickets_total{status=%q} %d\n", status, count)
 	}
 
@@ -88,20 +92,20 @@ func GetMetrics(c *gin.Context) {
 	fmt.Fprintf(&buf, "# TYPE warmdesk_tickets_by_priority_total gauge\n")
 	for _, pri := range []string{"low", "medium", "high", "critical"} {
 		var count int64
-		database.DB.Model(&models.Ticket{}).
+		dbErr = firstErr(dbErr, database.DB.Model(&models.Ticket{}).
 			Where("priority = ? AND status NOT IN ('closed','pending_close','resolved')", pri).
-			Count(&count)
+			Count(&count).Error)
 		fmt.Fprintf(&buf, "warmdesk_tickets_by_priority_total{priority=%q} %d\n", pri, count)
 	}
 
 	// warmdesk_sla_breaches_total — response and resolution breaches on open tickets
 	var respBreaches, resolBreaches int64
-	database.DB.Model(&models.Ticket{}).
+	dbErr = firstErr(dbErr, database.DB.Model(&models.Ticket{}).
 		Where("sla_response_breached = true AND status NOT IN ('closed','pending_close','resolved')").
-		Count(&respBreaches)
-	database.DB.Model(&models.Ticket{}).
+		Count(&respBreaches).Error)
+	dbErr = firstErr(dbErr, database.DB.Model(&models.Ticket{}).
 		Where("sla_resolution_breached = true AND status NOT IN ('closed','pending_close','resolved')").
-		Count(&resolBreaches)
+		Count(&resolBreaches).Error)
 	fmt.Fprintf(&buf, "\n# HELP warmdesk_sla_breaches_total Number of open tickets currently breaching SLA\n")
 	fmt.Fprintf(&buf, "# TYPE warmdesk_sla_breaches_total gauge\n")
 	fmt.Fprintf(&buf, "warmdesk_sla_breaches_total{type=\"response\"} %d\n", respBreaches)
@@ -110,17 +114,17 @@ func GetMetrics(c *gin.Context) {
 	// warmdesk_major_incidents_open / warmdesk_ticket_mttr_seconds — tickets
 	// resolved in the last 30 days.
 	var majorOpen int64
-	database.DB.Model(&models.Ticket{}).
+	dbErr = firstErr(dbErr, database.DB.Model(&models.Ticket{}).
 		Where("is_major_incident = ? AND status NOT IN ('closed','pending_close','resolved')", true).
-		Count(&majorOpen)
+		Count(&majorOpen).Error)
 	fmt.Fprintf(&buf, "\n# HELP warmdesk_major_incidents_open Number of open major incidents\n")
 	fmt.Fprintf(&buf, "# TYPE warmdesk_major_incidents_open gauge\n")
 	fmt.Fprintf(&buf, "warmdesk_major_incidents_open %d\n", majorOpen)
 
 	var recent []models.Ticket
-	database.DB.Select("created_at", "resolved_at", "sla_resolution_deadline", "sla_resolution_breached").
+	dbErr = firstErr(dbErr, database.DB.Select("created_at", "resolved_at", "sla_resolution_deadline", "sla_resolution_breached").
 		Where("resolved_at IS NOT NULL AND resolved_at >= ? AND (is_spam = ? OR is_spam IS NULL)", time.Now().AddDate(0, 0, -30), false).
-		Find(&recent)
+		Find(&recent).Error)
 	var mttrSum float64
 	var slaN, slaMet int
 	for _, t := range recent {
@@ -149,8 +153,8 @@ func GetMetrics(c *gin.Context) {
 
 	// warmdesk_ticket_messages_total — public vs private
 	var publicMsgs, privateMsgs int64
-	database.DB.Model(&models.TicketMessage{}).Where("is_private = false OR is_private IS NULL").Count(&publicMsgs)
-	database.DB.Model(&models.TicketMessage{}).Where("is_private = true").Count(&privateMsgs)
+	dbErr = firstErr(dbErr, database.DB.Model(&models.TicketMessage{}).Where("is_private = false OR is_private IS NULL").Count(&publicMsgs).Error)
+	dbErr = firstErr(dbErr, database.DB.Model(&models.TicketMessage{}).Where("is_private = true").Count(&privateMsgs).Error)
 	fmt.Fprintf(&buf, "\n# HELP warmdesk_ticket_messages_total Total ticket messages by visibility\n")
 	fmt.Fprintf(&buf, "# TYPE warmdesk_ticket_messages_total gauge\n")
 	fmt.Fprintf(&buf, "warmdesk_ticket_messages_total{visibility=\"public\"} %d\n", publicMsgs)
@@ -173,7 +177,7 @@ func GetMetrics(c *gin.Context) {
 	var backupFileCount int
 	if entries, err := os.ReadDir(backupsDir); err == nil {
 		for _, e := range entries {
-			if !e.IsDir() && strings.HasPrefix(e.Name(), "warmdesk_db_") {
+			if !e.IsDir() && isBackupFile(e.Name()) {
 				backupFileCount++
 			}
 		}
@@ -213,10 +217,25 @@ func GetMetrics(c *gin.Context) {
 	fmt.Fprintf(&buf, "# TYPE warmdesk_metrics_last_access_success gauge\n")
 	fmt.Fprintf(&buf, "warmdesk_metrics_last_access_success %g\n", lastAccessSuccess)
 
+	if dbErr != nil {
+		log.Printf("metrics: database error: %v", dbErr)
+		saveSetting(settingMetricsLastAccess, time.Now().UTC().Format(time.RFC3339))
+		saveSetting(settingMetricsLastSuccess, "false")
+		c.String(http.StatusServiceUnavailable, "database error\n")
+		return
+	}
+
 	c.Header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	c.String(http.StatusOK, buf.String())
 
 	// Record this successful scrape (next scrape will see it in the metrics above)
 	saveSetting(settingMetricsLastAccess, time.Now().UTC().Format(time.RFC3339))
 	saveSetting(settingMetricsLastSuccess, "true")
+}
+
+func firstErr(prev, err error) error {
+	if prev != nil {
+		return prev
+	}
+	return err
 }

@@ -46,6 +46,9 @@ if one app node goes down.
   See `fstab.example` for an NFS mount.
 - **One shared `jwt_secret` across all instances.** A token issued by
   instance 1 must validate on instances 2 and 3.
+- **One shared `secrets_key` across all instances.** It encrypts the SMTP/IMAP
+  passwords and OAuth tokens in the shared database; an instance with a
+  different (or no) key cannot read them.
 - **No sticky sessions needed at the load balancer.** Redis pub/sub is what
   makes any instance able to deliver any broadcast, so plain round-robin is
   fine — see `nginx-lb.conf`.

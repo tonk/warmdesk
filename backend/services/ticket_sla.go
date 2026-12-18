@@ -222,15 +222,20 @@ func policySpecificity(p *models.SlaPolicy, t *models.Ticket) int {
 
 // categoryWithin reports whether category id is want itself or one of its
 // subcategories, so a policy on a parent category covers its children.
+// The API allows two levels, but imported data may nest deeper, so the whole
+// parent chain is followed (bounded, in case of a cycle).
 func categoryWithin(id, want uint) bool {
-	if id == want {
-		return true
+	for depth := 0; depth < 8; depth++ {
+		if id == want {
+			return true
+		}
+		var cat models.TicketCategory
+		if err := database.DB.Select("id", "parent_id").First(&cat, id).Error; err != nil || cat.ParentID == nil {
+			return false
+		}
+		id = *cat.ParentID
 	}
-	var cat models.TicketCategory
-	if err := database.DB.Select("id", "parent_id").First(&cat, id).Error; err != nil {
-		return false
-	}
-	return cat.ParentID != nil && *cat.ParentID == want
+	return false
 }
 
 // MatchSlaPolicy picks the active SLA policy for a ticket: every non-empty

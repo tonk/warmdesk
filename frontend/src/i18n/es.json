@@ -938,7 +938,9 @@
     "tray_icon_hint": "Mostrar icono en la bandeja del sistema con indicador de mensajes sin leer",
     "close_to_tray": "Minimizar a la bandeja del sistema",
     "close_to_tray_hint": "Minimizar a la bandeja en lugar de salir al cerrar la ventana",
-    "accent_custom": "Color personalizado"
+    "accent_custom": "Color personalizado",
+    "email_change_password": "Contraseña actual (necesaria para cambiar tu correo electrónico)",
+    "email_change_password_required": "Introduce tu contraseña actual para cambiar tu correo electrónico."
   },
   "dm": {
     "title": "Chats",

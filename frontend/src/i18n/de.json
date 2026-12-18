@@ -938,7 +938,9 @@
     "tray_icon_hint": "Symbol im Infobereich mit Anzeige ungelesener Nachrichten einblenden",
     "close_to_tray": "In den Infobereich minimieren",
     "close_to_tray_hint": "Beim Schließen des Fensters in den Infobereich minimieren, anstatt die Anwendung zu beenden",
-    "accent_custom": "Benutzerdefinierte Farbe"
+    "accent_custom": "Benutzerdefinierte Farbe",
+    "email_change_password": "Aktuelles Passwort (erforderlich, um die E-Mail-Adresse zu ändern)",
+    "email_change_password_required": "Geben Sie Ihr aktuelles Passwort ein, um Ihre E-Mail-Adresse zu ändern."
   },
   "dm": {
     "title": "Chats",

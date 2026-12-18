@@ -974,7 +974,9 @@
     "tray_icon_hint": "Näytä ilmaisinalueen kuvake, jossa on lukemattomien ilmaisin",
     "close_to_tray": "Sulje ilmaisinalueelle",
     "close_to_tray_hint": "Pienennä ilmaisinalueelle lopettamisen sijaan ikkunaa suljettaessa",
-    "accent_custom": "Mukautettu väri"
+    "accent_custom": "Mukautettu väri",
+    "email_change_password": "Nykyinen salasana (tarvitaan sähköpostiosoitteen vaihtamiseen)",
+    "email_change_password_required": "Anna nykyinen salasanasi vaihtaaksesi sähköpostiosoitteen."
   },
   "dm": {
     "title": "Chatit",

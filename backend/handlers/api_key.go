@@ -12,6 +12,7 @@ import (
 	"github.com/tonk/warmdesk/middleware"
 	"github.com/tonk/warmdesk/models"
 	"github.com/tonk/warmdesk/services"
+	"time"
 )
 
 func generateAPIKey() (plain, hash, prefix string, err error) {
@@ -214,10 +215,15 @@ func AdminCreateUserAPIKey(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name string `json:"name" binding:"required,max=100"`
+		Name      string     `json:"name" binding:"required,max=100"`
+		ExpiresAt *time.Time `json:"expires_at"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
+		return
+	}
+	if req.ExpiresAt != nil && !req.ExpiresAt.After(time.Now()) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "expires_at must be in the future"})
 		return
 	}
 	var user models.User
@@ -235,6 +241,7 @@ func AdminCreateUserAPIKey(c *gin.Context) {
 		Name:      req.Name,
 		KeyHash:   hash,
 		KeyPrefix: prefix,
+		ExpiresAt: req.ExpiresAt,
 	}
 	if err := database.DB.Create(&key).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})

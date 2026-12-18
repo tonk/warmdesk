@@ -24,6 +24,11 @@ func AuthenticateAPIKey(c *gin.Context, raw string) bool {
 		return false
 	}
 
+	if key.ExpiresAt != nil && !time.Now().Before(*key.ExpiresAt) {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "API key expired"})
+		return false
+	}
+
 	if !key.User.IsActive {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "account deactivated"})
 		return false

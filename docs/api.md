@@ -113,6 +113,11 @@ everything else answers `403` with `{"code": "mfa_setup_required"}`.
 `GET /auth/me` then includes `"mfa_setup_required": true`. API keys are not
 affected.
 
+A TOTP code is accepted once: the same code, or one from an earlier time
+step, is refused on a second login. Changing the e-mail address with
+`PUT /auth/me` needs the current password as `current_password`; without it
+the call answers `403` with `{"code": "current_password_required"}`.
+
 `GET /api/v1/system/settings` needs no login and returns only what the login
 page and app shell need (registration, locale/theme defaults, company name
 and logo, MFA and password policy). Company address, VAT/CoC numbers, bank
@@ -143,6 +148,11 @@ curl -X POST http://localhost:8080/api/v1/auth/api-keys \
 
 The response includes the full key (prefixed `cwk_...`) — **it is only shown
 once**. Subsequent list calls only return the key prefix.
+
+Administrators creating a key for a user (`POST /api/v1/admin/users/{id}/api-keys`)
+can pass `"expires_at": "2027-01-01T00:00:00Z"`; after that moment the key
+answers `401 API key expired`. Keys without `expires_at` do not expire. The
+migration importer gives its temporary per-author keys a 24-hour expiry.
 
 Pass the key in the `X-API-Key` header:
 

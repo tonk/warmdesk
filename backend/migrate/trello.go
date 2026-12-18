@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"strings"
 )
 
@@ -15,11 +14,9 @@ const trelloBase = "https://api.trello.com"
 // ─── Trello HTTP helper ───────────────────────────────────────────────────────
 
 func trelloDo(method, path string, apiKey, token string, body interface{}) ([]byte, int, error) {
-	sep := "?"
-	if strings.Contains(path, "?") {
-		sep = "&"
-	}
-	rawURL := trelloBase + path + sep + "key=" + url.QueryEscape(apiKey) + "&token=" + url.QueryEscape(token)
+	// Credentials go in the Authorization header (supported by Trello), not
+	// the query string, so they do not end up in proxy or server logs.
+	rawURL := trelloBase + path
 
 	var bodyReader io.Reader
 	if body != nil {
@@ -38,6 +35,7 @@ func trelloDo(method, path string, apiKey, token string, body interface{}) ([]by
 		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Authorization", fmt.Sprintf(`OAuth oauth_consumer_key="%s", oauth_token="%s"`, apiKey, token))
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

@@ -1144,7 +1144,9 @@
     "tray_icon": "System Tray",
     "tray_icon_hint": "Show system tray icon with unread indicator",
     "close_to_tray": "Close to system tray",
-    "close_to_tray_hint": "Minimise to tray instead of quitting when closing the window"
+    "close_to_tray_hint": "Minimise to tray instead of quitting when closing the window",
+    "email_change_password": "Current password (needed to change your e-mail address)",
+    "email_change_password_required": "Enter your current password to change your e-mail address."
   },
   "dm": {
     "title": "Chats",
