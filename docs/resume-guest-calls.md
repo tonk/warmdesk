@@ -63,8 +63,8 @@ LiveKit server block (check `listen` for both address families, `server_name`, a
 
 ## To do next
 
-- [ ] Try a meeting again from the desktop app / browser (nginx fix is in place; see above).
-- [ ] Upgrade the server on `warmdesk.smartowl.nl` to **v0.65.1** (the CSP change is server-side; the
+- [x] Meeting tried again after the nginx fix and the server upgrade: **works** (confirmed by Ton, 2026-12-18).
+- [x] Upgrade the server on `warmdesk.smartowl.nl` to **v0.65.1** (done by Ton; it was still v0.63.0 and the guest-link endpoints need >= v0.64.0) (the CSP change is server-side; the
       guest-link endpoints need >= v0.64.0).
 - [ ] Rebuild the AppImage from v0.65.1 (`make appimage`) to get the new messages in the desktop app.
       The last AppImage was built on Fedora 44 and bundles `libgstwebrtc.so`; CLAUDE.md says Ubuntu 24.04
