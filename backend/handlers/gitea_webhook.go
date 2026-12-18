@@ -239,7 +239,7 @@ func IncomingGiteaWebhook(c *gin.Context) {
 	token := c.Param("token")
 
 	var hook models.ProjectWebhook
-	if err := database.DB.Where("token = ? AND type = ?", token, "gitea").First(&hook).Error; err != nil {
+	if err := database.DB.Where("token_hash = ? AND type = ?", hashWebhookToken(token), "gitea").First(&hook).Error; err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 		return
 	}

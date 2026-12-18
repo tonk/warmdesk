@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -54,18 +55,18 @@ type gitlabObjectAttrs struct {
 	IID         int    `json:"iid"`
 	Title       string `json:"title"`
 	URL         string `json:"url"`
-	State       string `json:"state"`   // "opened", "closed", "merged"
-	Action      string `json:"action"`  // "open", "close", "merge", "update"
+	State       string `json:"state"`  // "opened", "closed", "merged"
+	Action      string `json:"action"` // "open", "close", "merge", "update"
 	Description string `json:"description"`
 }
 
 type gitlabPayload struct {
-	ObjectKind  string            `json:"object_kind"`
-	Ref         string            `json:"ref"`
-	Commits     []gitlabCommit    `json:"commits"`
-	UserName    string            `json:"user_name"`
-	User        gitlabUser        `json:"user"`
-	Repository  struct {
+	ObjectKind string         `json:"object_kind"`
+	Ref        string         `json:"ref"`
+	Commits    []gitlabCommit `json:"commits"`
+	UserName   string         `json:"user_name"`
+	User       gitlabUser     `json:"user"`
+	Repository struct {
 		Name     string `json:"name"`
 		Homepage string `json:"homepage"`
 	} `json:"repository"`
@@ -242,14 +243,16 @@ func IncomingGitLabWebhook(c *gin.Context) {
 	token := c.Param("token")
 
 	var hook models.ProjectWebhook
-	if err := database.DB.Where("token = ? AND type = ?", token, "gitlab").First(&hook).Error; err != nil {
+	if err := database.DB.Where("token_hash = ? AND type = ?", hashWebhookToken(token), "gitlab").First(&hook).Error; err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 		return
 	}
 
 	// GitLab sends the secret in X-Gitlab-Token header as a plain string.
 	gitlabToken := c.GetHeader("X-Gitlab-Token")
-	if gitlabToken != "" && gitlabToken != hook.Token {
+	// The secret is the webhook's URL token (docs/api.md); hook.Token is the
+	// legacy plaintext column and is empty for every hashed hook.
+	if gitlabToken != "" && subtle.ConstantTimeCompare([]byte(gitlabToken), []byte(token)) != 1 {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 		return
 	}

@@ -150,7 +150,7 @@ func buildMIMEMessage(headers []string, textBody, htmlBody string, att *mailAtta
 	fmt.Fprintf(&b, "--%s\r\n", mixed)
 	writeAlternative(&b, textBody, htmlBody)
 	fmt.Fprintf(&b, "--%s\r\n", mixed)
-	fmt.Fprintf(&b, "Content-Type: %s\r\n", att.contentType)
+	fmt.Fprintf(&b, "Content-Type: %s\r\n", sanitizeHeaderValue(att.contentType))
 	b.WriteString("Content-Transfer-Encoding: base64\r\n")
 	fmt.Fprintf(&b, "Content-Disposition: attachment; filename=%q\r\n\r\n", att.filename)
 	writeBase64(&b, base64.StdEncoding.EncodeToString(att.data))

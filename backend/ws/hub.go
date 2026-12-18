@@ -5,17 +5,25 @@ import (
 	"sync"
 )
 
-// Hub maintains a set of clients for a project and broadcasts messages.
+// Hub maintains a set of clients for a project (or, for user hubs, one user)
+// and broadcasts messages to them.
+//
+// There is deliberately no per-hub goroutine: registering, unregistering and
+// broadcasting all happen directly under mu. Sends to clients never block
+// (Client.trySend), so holding the lock while fanning out is cheap. An earlier
+// design with a run() goroutine mutated the client map under a read lock
+// (a fatal concurrent map access with BroadcastToUser), closed send channels
+// that other goroutines were still sending on, leaked its goroutine when the
+// hub was removed, could deadlock sending presence to its own channel, and
+// could register a client in a hub that had just been removed.
 type Hub struct {
-	projectID  uint
-	clients    map[*Client]bool
-	register   chan *Client
-	unregister chan *Client
-	broadcast  chan []byte
-	mu         sync.RWMutex
+	projectID uint
+	clients   map[*Client]bool
+	mu        sync.RWMutex
 }
 
 // GlobalHubs maps projectID -> Hub. Access must be guarded by hubsMu.
+// Lock order: hubsMu before Hub.mu.
 var (
 	globalHubs = make(map[uint]*Hub)
 	hubsMu     sync.Mutex
@@ -37,60 +45,64 @@ func GetOrCreateHub(projectID uint) *Hub {
 		return h
 	}
 	h := &Hub{
-		projectID:  projectID,
-		clients:    make(map[*Client]bool),
-		register:   make(chan *Client, 16),
-		unregister: make(chan *Client, 16),
-		broadcast:  make(chan []byte, 256),
+		projectID: projectID,
+		clients:   make(map[*Client]bool),
 	}
 	globalHubs[projectID] = h
-	go h.run()
 	return h
 }
 
-func (h *Hub) run() {
-	for {
-		select {
-		case client := <-h.register:
-			h.mu.Lock()
-			h.clients[client] = true
-			h.mu.Unlock()
-			h.broadcastPresence(client, true)
-
-		case client := <-h.unregister:
-			h.mu.Lock()
-			if _, ok := h.clients[client]; ok {
-				delete(h.clients, client)
-				close(client.send)
-			}
-			h.mu.Unlock()
-			h.broadcastPresence(client, false)
-			h.cleanupIfEmpty()
-
-		case msg := <-h.broadcast:
-			h.mu.RLock()
-			for client := range h.clients {
-				select {
-				case client.send <- msg:
-				default:
-					// slow client — drop and disconnect
-					close(client.send)
-					delete(h.clients, client)
-				}
-			}
-			h.mu.RUnlock()
-		}
+// Register adds a client to the hub. If the hub was removed (emptied) between
+// GetOrCreateHub and this call, the client joins the hub that is now current
+// for the project instead — re-adding this one if there is none — so it never
+// ends up in a hub that broadcasts cannot reach. Call before starting the
+// client's pumps.
+func (h *Hub) Register(client *Client) {
+	hubsMu.Lock()
+	target, ok := globalHubs[h.projectID]
+	if !ok {
+		target = h
+		globalHubs[h.projectID] = h
 	}
+	client.hub = target
+	target.mu.Lock()
+	target.clients[client] = true
+	target.mu.Unlock()
+	hubsMu.Unlock()
+
+	target.sendPresenceList(client)
+	target.broadcastPresence(client, true)
 }
 
-func (h *Hub) cleanupIfEmpty() {
-	h.mu.RLock()
-	empty := len(h.clients) == 0
-	h.mu.RUnlock()
-	if empty {
-		hubsMu.Lock()
+// Unregister removes a client, closes its send channel, tells the remaining
+// clients the user left and removes the hub once it is empty.
+func (h *Hub) Unregister(client *Client) {
+	hubsMu.Lock()
+	h.mu.Lock()
+	delete(h.clients, client)
+	if len(h.clients) == 0 && globalHubs[h.projectID] == h {
 		delete(globalHubs, h.projectID)
-		hubsMu.Unlock()
+	}
+	h.mu.Unlock()
+	hubsMu.Unlock()
+
+	client.close()
+	// Also when fanout already dropped the client as slow: the others still
+	// have to learn that this user left.
+	h.broadcastPresence(client, false)
+}
+
+// fanout delivers data to every client of the hub. A client whose buffer is
+// full is dropped and its channel closed; its WritePump then closes the
+// connection and its ReadPump unregisters it.
+func (h *Hub) fanout(data []byte) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for client := range h.clients {
+		if !client.trySend(data) {
+			delete(h.clients, client)
+			client.close()
+		}
 	}
 }
 
@@ -106,15 +118,13 @@ func (h *Hub) broadcastPresence(client *Client, joined bool) {
 			DisplayName: client.displayName,
 			AvatarURL:   client.avatarURL,
 		}
-		// Also send presence list to the new client
-		h.sendPresenceList(client)
 	} else {
 		payload = map[string]uint{"user_id": client.userID}
 	}
 
 	msg := Message{Type: msgType, Payload: payload}
 	data, _ := json.Marshal(msg)
-	h.broadcast <- data
+	h.fanout(data)
 }
 
 func (h *Hub) sendPresenceList(target *Client) {
@@ -132,15 +142,7 @@ func (h *Hub) sendPresenceList(target *Client) {
 
 	msg := Message{Type: TypePresenceList, Payload: map[string]interface{}{"users": users}}
 	data, _ := json.Marshal(msg)
-	select {
-	case target.send <- data:
-	default:
-	}
-}
-
-// Register adds a client to the hub.
-func (h *Hub) Register(client *Client) {
-	h.register <- client
+	target.trySend(data)
 }
 
 // BroadcastToProject sends a message to all clients of a project.
@@ -170,7 +172,7 @@ func localBroadcastRaw(projectID uint, data []byte) {
 	h, ok := globalHubs[projectID]
 	hubsMu.Unlock()
 	if ok {
-		h.broadcast <- data
+		h.fanout(data)
 	}
 }
 
@@ -190,10 +192,7 @@ func BroadcastToUser(userID uint, msg Message) {
 		h.mu.RLock()
 		for c := range h.clients {
 			if c.userID == userID {
-				select {
-				case c.send <- data:
-				default:
-				}
+				c.trySend(data)
 			}
 		}
 		h.mu.RUnlock()

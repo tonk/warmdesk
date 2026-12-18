@@ -937,7 +937,10 @@ async function deletePasskey(pk) {
 async function savePassword() {
   savingPassword.value = true
   try {
-    await authApi.changePassword(pwForm.value)
+    const { data } = await authApi.changePassword(pwForm.value)
+    // Changing the password revokes every refresh token; the server hands this
+    // session a new pair (cookies in the browser, the body for the desktop app).
+    if (data?.access_token && data?.refresh_token) auth.setTokens(data.access_token, data.refresh_token)
     pwForm.value = { current_password: '', new_password: '' }
     mustChangePassword.value = false
     passwordExpired.value = false

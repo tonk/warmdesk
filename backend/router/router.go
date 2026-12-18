@@ -28,6 +28,7 @@ func Setup(authSvc *services.AuthService, allowedOrigins string, webFS fs.FS, ap
 	r := gin.New()
 	r.SetTrustedProxies(trustedProxies) //nolint
 	r.Use(gin.Recovery())
+	r.Use(middleware.ProxyHeaderWarning())
 	if apiLog {
 		r.Use(gin.Logger())
 	}
@@ -720,9 +721,11 @@ func Setup(authSvc *services.AuthService, allowedOrigins string, webFS fs.FS, ap
 		}
 	}
 
-	// Serve uploaded files
+	// Serve URL-referenced uploads (avatars, logos). Attachments in the same
+	// directory are refused here; they go through DownloadAttachment.
 	if uploadDir != "" {
-		r.Static("/uploads", uploadDir)
+		r.GET("/uploads/*filepath", handlers.ServeUploads(uploadDir))
+		r.HEAD("/uploads/*filepath", handlers.ServeUploads(uploadDir))
 	}
 
 	// Serve frontend SPA from embedded or filesystem webFS when available

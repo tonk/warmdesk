@@ -25,9 +25,9 @@ package main
 
 import (
 	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
-	"errors"
 	"io/fs"
 	"log"
 	"mime"
@@ -35,6 +35,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/tonk/warmdesk/config"
@@ -105,11 +106,11 @@ func (o overlayFS) Open(name string) (fs.File, error) {
 }
 
 func main() {
-	configFile  := flag.String("config", "", "path to config file (overrides CONFIG_FILE env var)")
+	configFile := flag.String("config", "", "path to config file (overrides CONFIG_FILE env var)")
 	showVersion := flag.Bool("version", false, "print version and exit")
-	appMode     := flag.String("mode", "", "application mode: '' (full), 'timetracking', 'ticketsystem' or 'board'")
+	appMode := flag.String("mode", "", "application mode: '' (full), 'timetracking', 'ticketsystem' or 'board'")
 	instanceMode := flag.String("instance-mode", "", "instance mode: '' (production) or 'test'")
-	portFlag    := flag.String("port", "", "port to listen on (overrides config file and PORT env var)")
+	portFlag := flag.String("port", "", "port to listen on (overrides config file and PORT env var)")
 	flag.Parse()
 
 	if *showVersion {
@@ -259,6 +260,15 @@ func main() {
 	r := router.Setup(authSvc, cfg.AllowedOrigins, webFS, cfg.APILog, cfg.UploadDir, trustedProxies, cfg.AppMode, cfg.InstanceMode)
 
 	addr := ":" + cfg.Port
+	// Bound the slow parts of a connection (slowloris). There is deliberately
+	// no ReadTimeout/WriteTimeout: those cover the whole request/response and
+	// would cut off WebSockets, large uploads and backup downloads.
+	srv := &http.Server{
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		log.Fatalf("failed to bind to %s: %v", addr, err)
@@ -271,13 +281,13 @@ func main() {
 		ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}})
 		log.Printf("Starting server (HTTPS) on %s", addr)
 		notifySystemdReady()
-		if err := http.Serve(ln, r); err != nil {
+		if err := srv.Serve(ln); err != nil {
 			log.Fatalf("server failed: %v", err)
 		}
 	} else {
 		log.Printf("Starting server on %s", addr)
 		notifySystemdReady()
-		if err := http.Serve(ln, r); err != nil {
+		if err := srv.Serve(ln); err != nil {
 			log.Fatalf("server failed: %v", err)
 		}
 	}

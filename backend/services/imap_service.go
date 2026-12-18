@@ -264,6 +264,41 @@ func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectio
 		fromName = fromAddr.Name
 	}
 
+	// attachReply adds the mail as a message on an existing ticket, but only
+	// when the sender may reply to that ticket (see senderMayReplyToTicket).
+	// Ticket IDs are sequential and Message-IDs travel in mail headers, so
+	// without this check anyone able to mail the support address could write
+	// into (and reopen) any ticket. A refused reply falls through to a new
+	// ticket, so the mail is never lost.
+	//
+	// A database error is returned, so poll() leaves the mail in the source
+	// mailbox and retries it instead of moving a lost reply to Processed; the
+	// ticket is only reopened once the message is stored.
+	attachReply := func(parent *models.Ticket, via string) (bool, error) {
+		if !senderMayReplyToTicket(parent, fromEmail) {
+			log.Printf("imap: sender %q may not reply to ticket #%d (%s); creating a new ticket instead", fromEmail, parent.ID, via)
+			return false, nil
+		}
+		body, _ := extractPlainText(m)
+		if body == "" {
+			body = "(no body)"
+		}
+		body = stripQuotedReplies(body)
+		if err := database.DB.Create(&models.TicketMessage{
+			TicketID: parent.ID,
+			UserID:   systemUserID(),
+			Body:     body,
+			FromName: fromName,
+			Inbound:  true,
+		}).Error; err != nil {
+			return false, fmt.Errorf("add reply to ticket #%d: %w", parent.ID, err)
+		}
+		reopenOnRequesterReply(parent)
+		broadcastTicketEvent(appws.TypeTicketMsgAdded, parent.ID)
+		log.Printf("imap: reply added to ticket #%d via %s", parent.ID, via)
+		return true, nil
+	}
+
 	// Custom header check: if the incoming email carries X-WarmDesk-Ticket-Id,
 	// route it directly to that ticket without relying on Subject or In-Reply-To.
 	if xid := m.Header.Get("X-WarmDesk-Ticket-Id"); xid != "" {
@@ -271,22 +306,9 @@ func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectio
 		if parsed, err := strconv.ParseUint(xid, 10, 64); err == nil {
 			var parent models.Ticket
 			if err := database.DB.First(&parent, uint(parsed)).Error; err == nil {
-				body, _ := extractPlainText(m)
-				if body == "" {
-					body = "(no body)"
+				if ok, err := attachReply(&parent, "X-WarmDesk-Ticket-Id header"); ok || err != nil {
+					return err
 				}
-				body = stripQuotedReplies(body)
-				reopenOnRequesterReply(&parent)
-				database.DB.Create(&models.TicketMessage{
-					TicketID: parent.ID,
-					UserID:   systemUserID(),
-					Body:     body,
-					FromName: fromName,
-					Inbound:  true,
-				})
-				broadcastTicketEvent(appws.TypeTicketMsgAdded, parent.ID)
-				log.Printf("imap: reply added to ticket #%d via X-WarmDesk-Ticket-Id header", parent.ID)
-				return nil
 			}
 		}
 	}
@@ -314,13 +336,11 @@ func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectio
 	references := strings.Fields(m.Header.Get("References"))
 
 	// findParentTicket tries to locate an existing ticket by a message ID value.
-	// If found and the ticket is in a final state (resolved/closed), it reopens it.
 	findParentTicket := func(msgIDVal string) *models.Ticket {
 		var parent models.Ticket
 		if err := database.DB.Where("email_message_id = ?", msgIDVal).First(&parent).Error; err != nil {
 			return nil
 		}
-		reopenOnRequesterReply(&parent)
 		return &parent
 	}
 
@@ -336,16 +356,6 @@ func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectio
 			return 0
 		}
 		return uint(id)
-	}
-
-	// findParentTicketByID reopens logic duplicated from findParentTicket for clarity.
-	findParentTicketByID := func(id uint) *models.Ticket {
-		var parent models.Ticket
-		if err := database.DB.First(&parent, id).Error; err != nil {
-			return nil
-		}
-		reopenOnRequesterReply(&parent)
-		return &parent
 	}
 
 	// Reply threading: check In-Reply-To first, then fall back to References.
@@ -366,32 +376,18 @@ func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectio
 		}
 	}
 	if parent != nil {
-		database.DB.Create(&models.TicketMessage{
-			TicketID: parent.ID,
-			UserID:   systemUserID,
-			Body:     body,
-			FromName: fromName,
-			Inbound:  true,
-		})
-		broadcastTicketEvent(appws.TypeTicketMsgAdded, parent.ID)
-		log.Printf("imap: reply added to ticket #%d", parent.ID)
-		return nil
+		if ok, err := attachReply(parent, "In-Reply-To/References"); ok || err != nil {
+			return err
+		}
 	}
 
 	// Subject-based fallback: look for [#N] in subject to match an existing ticket.
 	if id := extractTicketID(subject); id > 0 {
-		parent = findParentTicketByID(id)
-		if parent != nil {
-			database.DB.Create(&models.TicketMessage{
-				TicketID: parent.ID,
-				UserID:   systemUserID,
-				Body:     body,
-				FromName: fromName,
-				Inbound:  true,
-			})
-			broadcastTicketEvent(appws.TypeTicketMsgAdded, parent.ID)
-			log.Printf("imap: reply added to ticket #%d via subject [%s]", parent.ID, subject)
-			return nil
+		var byID models.Ticket
+		if err := database.DB.First(&byID, id).Error; err == nil {
+			if ok, err := attachReply(&byID, "subject ["+subject+"]"); ok || err != nil {
+				return err
+			}
 		}
 	}
 
@@ -480,6 +476,56 @@ func (s *IMAPService) TestConnection(cfg config.IMAPConfig) error {
 
 // systemUserID returns the ID of the first admin user, or 1 as fallback.
 func systemUserID() uint { return SystemUserID() }
+
+// senderMayReplyToTicket reports whether a mail from fromEmail may be added
+// to ticket t as a reply. Allowed are: the ticket's original sender, a contact
+// of the ticket's customer, a global admin, and an active user with access to
+// the ticket's customer (direct or via a group) — or, for a ticket without a
+// customer, an active helpdesk agent. The From header itself is not
+// authenticated, but this at least requires knowing who is involved in the
+// ticket instead of just guessing a sequential ticket number.
+func senderMayReplyToTicket(t *models.Ticket, fromEmail string) bool {
+	from := strings.ToLower(strings.TrimSpace(fromEmail))
+	if t == nil || from == "" {
+		return false
+	}
+	if t.FromEmail != nil && strings.ToLower(strings.TrimSpace(*t.FromEmail)) == from {
+		return true
+	}
+	if t.CustomerID != nil {
+		var contacts int64
+		database.DB.Model(&models.CustomerContact{}).
+			Where("customer_id = ? AND LOWER(email) = ?", *t.CustomerID, from).
+			Count(&contacts)
+		if contacts > 0 {
+			return true
+		}
+	}
+
+	var u models.User
+	if err := database.DB.Where("LOWER(email) = ? AND is_active = ?", from, true).First(&u).Error; err != nil {
+		return false
+	}
+	if u.GlobalRole == "admin" {
+		return true
+	}
+	if t.CustomerID == nil {
+		return u.HelpdeskEnabled && u.GlobalRole != "customer"
+	}
+	var direct int64
+	database.DB.Model(&models.CustomerAccess{}).
+		Where("user_id = ? AND customer_id = ?", u.ID, *t.CustomerID).
+		Count(&direct)
+	if direct > 0 {
+		return true
+	}
+	var viaGroup int64
+	database.DB.Raw(`
+		SELECT COUNT(*) FROM group_customer_accesses gca
+		JOIN group_members gm ON gm.group_id = gca.group_id
+		WHERE gm.user_id = ? AND gca.customer_id = ?`, u.ID, *t.CustomerID).Scan(&viaGroup)
+	return viaGroup > 0
+}
 
 // reopenOnRequesterReply moves a ticket back to "open" when the requester
 // replies by email: a resolved/closed ticket is reopened (and counted as a

@@ -104,6 +104,21 @@ func (s *EmailService) cfg() config.SMTPConfig {
 	return s.fallback
 }
 
+// sanitizeHeaderValue removes CR, LF and NUL from a header value. Subjects,
+// recipients and threading IDs partly come from outside (ticket titles,
+// In-Reply-To of incoming mail); a line break in them would let the sender add
+// headers of their own, e.g. "Bcc:", to outgoing mail. A line break becomes a
+// space, so a multi-line title still reads as one line.
+func sanitizeHeaderValue(v string) string {
+	v = strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ", "\x00", "").Replace(v)
+	return strings.TrimSpace(v)
+}
+
+// headerLine builds one "Name: value" header with a sanitized, folded value.
+func headerLine(name, value string) string {
+	return name + ": " + foldHeader(sanitizeHeaderValue(value))
+}
+
 // foldHeader folds a header value (e.g. Subject) if it exceeds maxLen, using
 // \r\n followed by a space for continuation per RFC 5322 §2.2.3.
 func foldHeader(value string) string {
@@ -151,18 +166,20 @@ func (s *EmailService) SendReply(to, subject, body string, ticketID uint, inRepl
 	msgID := fmt.Sprintf("<warmdesk-%d-%s@%s>", ticketID, hex.EncodeToString(randBytes), domain)
 
 	headers := []string{
-		"From: " + from,
-		"To: " + to,
-		"Subject: " + foldHeader(subject),
-		"Message-ID: " + msgID,
+		headerLine("From", from),
+		headerLine("To", to),
+		headerLine("Subject", subject),
+		headerLine("Message-ID", msgID),
 	}
+	inReplyTo = sanitizeHeaderValue(inReplyTo)
+	references = sanitizeHeaderValue(references)
 	if inReplyTo != "" {
-		headers = append(headers, "In-Reply-To: "+inReplyTo)
+		headers = append(headers, headerLine("In-Reply-To", inReplyTo))
 		refs := inReplyTo
 		if references != "" && references != inReplyTo {
 			refs = references + " " + inReplyTo
 		}
-		headers = append(headers, "References: "+refs)
+		headers = append(headers, headerLine("References", refs))
 	}
 	headers = append(headers, fmt.Sprintf("X-WarmDesk-Ticket-Id: %d", ticketID))
 
@@ -198,9 +215,9 @@ func (s *EmailService) SendHTMLMulti(to []string, subject, htmlBody, textBody st
 	}
 	from := s.from(cfg)
 	headers := []string{
-		"From: " + from,
-		"To: " + strings.Join(to, ", "),
-		"Subject: " + foldHeader(subject),
+		headerLine("From", from),
+		headerLine("To", strings.Join(to, ", ")),
+		headerLine("Subject", subject),
 	}
 	return s.deliver(cfg, from, to, buildMIMEMessage(headers, textBody, htmlBody, nil))
 }
@@ -214,9 +231,9 @@ func (s *EmailService) SendWithHTMLAndAttachment(to, subject, plainText, htmlBod
 	}
 	from := s.from(cfg)
 	headers := []string{
-		"From: " + from,
-		"To: " + to,
-		"Subject: " + foldHeader(subject),
+		headerLine("From", from),
+		headerLine("To", to),
+		headerLine("Subject", subject),
 	}
 	att := &mailAttachment{filename: filename, contentType: mimeType, data: data}
 	return s.deliver(cfg, from, []string{to}, buildMIMEMessage(headers, plainText, htmlBody, att))

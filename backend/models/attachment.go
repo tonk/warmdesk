@@ -10,7 +10,7 @@ type Attachment struct {
 	OwnerID    uint      `gorm:"not null;index:idx_attach_owner" json:"owner_id"`
 	UploaderID uint      `gorm:"not null" json:"uploader_id"`
 	Filename   string    `gorm:"not null;size:255" json:"filename"`
-	StoredName string    `gorm:"not null;size:255" json:"-"`
+	StoredName string    `gorm:"not null;size:255;index" json:"-"`
 	MimeType   string    `gorm:"size:100" json:"mime_type"`
 	SizeBytes  int64     `json:"size_bytes"`
 }

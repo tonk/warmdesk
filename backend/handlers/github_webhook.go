@@ -264,7 +264,7 @@ func IncomingGitHubWebhook(c *gin.Context) {
 	token := c.Param("token")
 
 	var hook models.ProjectWebhook
-	if err := database.DB.Where("token = ? AND type = ?", token, "github").First(&hook).Error; err != nil {
+	if err := database.DB.Where("token_hash = ? AND type = ?", hashWebhookToken(token), "github").First(&hook).Error; err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 		return
 	}
@@ -276,7 +276,9 @@ func IncomingGitHubWebhook(c *gin.Context) {
 	}
 
 	sig := c.GetHeader("X-Hub-Signature-256")
-	if !verifyGitHubSignature(hook.Token, body, sig) {
+	// The secret is the webhook's URL token (docs/api.md); hook.Token is the
+	// legacy plaintext column and is empty for every hashed hook.
+	if !verifyGitHubSignature(token, body, sig) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid signature"})
 		return
 	}

@@ -87,7 +87,7 @@ func UploadAttachment(c *gin.Context) {
 	// Verify the uploader has access to the claimed owner entity before accepting the file.
 	if middleware.GetGlobalRole(c) != "admin" {
 		probe := models.Attachment{OwnerType: ownerType, OwnerID: uint(ownerID)}
-		if err := checkAttachmentAccess(probe, userID); err != nil {
+		if err := checkAttachmentAccess(probe, userID, middleware.GetGlobalRole(c)); err != nil {
 			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 			return
 		}
@@ -178,7 +178,7 @@ func DownloadAttachment(c *gin.Context) {
 	// IDOR check: verify that the requesting user has access to the parent entity.
 	// Admins bypass all membership checks.
 	if callerClaims.GlobalRole != "admin" {
-		if err := checkAttachmentAccess(a, callerClaims.UserID); err != nil {
+		if err := checkAttachmentAccess(a, callerClaims.UserID, callerClaims.GlobalRole); err != nil {
 			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 			return
 		}
@@ -202,7 +202,7 @@ func DownloadAttachment(c *gin.Context) {
 
 // checkAttachmentAccess verifies that userID is allowed to access attachment a
 // based on its owner_type and owner_id.
-func checkAttachmentAccess(a models.Attachment, userID uint) error {
+func checkAttachmentAccess(a models.Attachment, userID uint, role string) error {
 	switch a.OwnerType {
 	case "card":
 		var card models.Card
@@ -241,29 +241,41 @@ func checkAttachmentAccess(a models.Attachment, userID uint) error {
 		return nil
 	case "ticket_message":
 		var tm models.TicketMessage
-		if err := database.DB.Select("ticket_id").First(&tm, a.OwnerID).Error; err != nil {
+		if err := database.DB.Select("ticket_id", "is_private").First(&tm, a.OwnerID).Error; err != nil {
 			return services.ErrForbidden
 		}
-		var ticket models.Ticket
-		if err := database.DB.Select("customer_id").First(&ticket, tm.TicketID).Error; err != nil {
-			return services.ErrForbidden
-		}
-		if ticket.CustomerID == nil {
-			return nil
-		}
-		return requireCustomerAccess(*ticket.CustomerID, userID, "")
+		return ticketAttachmentAccess(tm.TicketID, userID, role, tm.IsPrivate)
 	case "ticket":
-		var ticket models.Ticket
-		if err := database.DB.Select("customer_id").First(&ticket, a.OwnerID).Error; err != nil {
-			return services.ErrForbidden
-		}
-		if ticket.CustomerID == nil {
-			return nil
-		}
-		return requireCustomerAccess(*ticket.CustomerID, userID, "")
+		return ticketAttachmentAccess(a.OwnerID, userID, role, false)
 	default:
 		return services.ErrForbidden
 	}
+}
+
+// ticketAttachmentAccess applies the same rules to a ticket's attachments as
+// to the ticket itself (callers handle admins). A customer-role user never
+// gets attachments of internal notes (private messages) or problem tickets,
+// nor of inbox tickets without a customer (canSeeTicket); any other user needs
+// the helpdesk feature — the download route sits outside the helpdesk route
+// group, so RequireFeature does not cover it — plus customer access.
+func ticketAttachmentAccess(ticketID, userID uint, role string, private bool) error {
+	if role == "customer" && private {
+		return services.ErrForbidden
+	}
+	var ticket models.Ticket
+	if err := database.DB.Select("id", "customer_id", "type").First(&ticket, ticketID).Error; err != nil {
+		return services.ErrForbidden
+	}
+	if role != "customer" {
+		var u models.User
+		if err := database.DB.Select("helpdesk_enabled").First(&u, userID).Error; err != nil || !u.HelpdeskEnabled {
+			return services.ErrForbidden
+		}
+	}
+	if !canSeeTicket(&ticket, userID, role) {
+		return services.ErrForbidden
+	}
+	return nil
 }
 
 // DeleteAttachment DELETE /api/v1/attachments/:id

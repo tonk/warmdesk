@@ -3,6 +3,7 @@ package ws
 import (
 	"encoding/json"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -30,6 +31,38 @@ type Client struct {
 
 	// injected handler for incoming chat messages
 	onMessage func(client *Client, raw []byte)
+
+	// sendMu guards closed: send is closed exactly once, and never sent on
+	// afterwards, however many goroutines (hub fan-out, BroadcastToUser, the
+	// client's own ReadPump replies) race with the close.
+	sendMu sync.Mutex
+	closed bool
+}
+
+// trySend queues data without blocking. It reports false when the client is
+// closed or its buffer is full.
+func (c *Client) trySend(data []byte) bool {
+	c.sendMu.Lock()
+	defer c.sendMu.Unlock()
+	if c.closed {
+		return false
+	}
+	select {
+	case c.send <- data:
+		return true
+	default:
+		return false
+	}
+}
+
+// close closes the send channel once; WritePump then ends the connection.
+func (c *Client) close() {
+	c.sendMu.Lock()
+	defer c.sendMu.Unlock()
+	if !c.closed {
+		c.closed = true
+		close(c.send)
+	}
 }
 
 func NewClient(hub *Hub, conn *websocket.Conn, userID uint, username, displayName, avatarURL string, projectID uint, projectName, projectSlug, globalRole string, onMessage func(*Client, []byte)) *Client {
@@ -51,7 +84,7 @@ func NewClient(hub *Hub, conn *websocket.Conn, userID uint, username, displayNam
 
 func (c *Client) ReadPump() {
 	defer func() {
-		c.hub.unregister <- c
+		c.hub.Unregister(c)
 		c.conn.Close()
 	}()
 
@@ -113,10 +146,7 @@ func (c *Client) Username() string    { return c.username }
 func (c *Client) DisplayName() string { return c.displayName }
 
 func (c *Client) Send(data []byte) {
-	select {
-	case c.send <- data:
-	default:
-	}
+	c.trySend(data)
 }
 
 func (c *Client) SendError(code, message, id string) {
@@ -125,8 +155,5 @@ func (c *Client) SendError(code, message, id string) {
 		Payload: ErrorPayload{Code: code, Message: message, ID: id},
 	}
 	data, _ := json.Marshal(msg)
-	select {
-	case c.send <- data:
-	default:
-	}
+	c.trySend(data)
 }

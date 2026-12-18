@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -19,6 +20,7 @@ import (
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/models"
 	"github.com/tonk/warmdesk/services"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -885,11 +887,20 @@ func GetCompanyName() string {
 }
 
 // IsRegistrationEnabled is a helper used by the Register handler.
+//
+// The map condition lets GORM quote "key", a reserved word in MySQL/MariaDB;
+// a raw "key = ?" string is a syntax error there, which used to fall through
+// to "enabled" and made it impossible to switch registration off. Only a
+// missing row means the default (enabled); any other error fails closed.
 func IsRegistrationEnabled() bool {
 	var setting models.SystemSetting
-	result := database.DB.First(&setting, "key = ?", settingRegistrationEnabled)
-	if result.Error != nil {
+	err := database.DB.Where(map[string]interface{}{"key": settingRegistrationEnabled}).First(&setting).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return true // default: enabled
+	}
+	if err != nil {
+		log.Printf("registration: cannot read %s setting, refusing registration: %v", settingRegistrationEnabled, err)
+		return false
 	}
 	return setting.Value != "false"
 }

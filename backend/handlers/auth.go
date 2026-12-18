@@ -262,6 +262,17 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "user not found"})
 		return
 	}
+	// A deactivated account, or a refresh token issued before the password was
+	// changed or reset (TokenVersion bumped), must not yield new tokens —
+	// otherwise a stolen refresh token would keep sliding forward forever.
+	if !user.IsActive {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "account deactivated"})
+		return
+	}
+	if claims.TokenVersion != user.TokenVersion {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid refresh token"})
+		return
+	}
 
 	tokens, err := h.issueTokens(user)
 	if err != nil {
@@ -542,14 +553,31 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	}
 
 	now := time.Now()
-	database.DB.Model(&user).Updates(map[string]interface{}{
+	if err := database.DB.Model(&user).Updates(map[string]interface{}{
 		"password_hash":        hash,
 		"password_changed_at":  now,
 		"must_change_password": false,
-	})
+		"token_version":        gorm.Expr("token_version + 1"),
+	}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		return
+	}
 	authLog(c, "password_changed", user.ID, user.Username, "")
 	recordEvent(c.ClientIP(), clientStr(c), user.ID, user.Username, "password_changed", "")
-	c.JSON(http.StatusOK, gin.H{"message": "password updated"})
+
+	// The bump revoked every refresh token of this user, including the one of
+	// this session: hand this session a fresh pair so only the others end.
+	if err := database.DB.First(&user, user.ID).Error; err != nil {
+		c.JSON(http.StatusOK, gin.H{"message": "password updated"})
+		return
+	}
+	tokens, err := h.issueTokens(user)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{"message": "password updated"})
+		return
+	}
+	setAuthCookies(c, tokens)
+	c.JSON(http.StatusOK, gin.H{"message": "password updated", "access_token": tokens.AccessToken, "refresh_token": tokens.RefreshToken})
 }
 
 // MFAVerify handles POST /auth/mfa/verify.
@@ -845,6 +873,7 @@ func (h *AuthHandler) ResetPassword(c *gin.Context) {
 		"password_reset_expiry": nil,
 		"password_changed_at":   time.Now(),
 		"must_change_password":  false,
+		"token_version":         gorm.Expr("token_version + 1"),
 	})
 
 	authLog(c, "password_reset_ok", user.ID, user.Username, "")
@@ -938,7 +967,7 @@ func (h *AuthHandler) issueTokens(user models.User) (*tokenResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	refresh, err := h.authSvc.IssueRefreshToken(user.ID, user.Username, user.GlobalRole)
+	refresh, err := h.authSvc.IssueRefreshTokenVersion(user.ID, user.Username, user.GlobalRole, user.TokenVersion)
 	if err != nil {
 		return nil, err
 	}

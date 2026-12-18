@@ -73,6 +73,9 @@ type User struct {
 	PasswordResetToken      string         `gorm:"size:64;index" json:"-"`
 	PasswordResetExpiry     *time.Time     `json:"-"`
 	PasswordChangedAt       *time.Time     `json:"password_changed_at"`
+	// TokenVersion is embedded in refresh tokens; bumping it (password change
+	// or reset, deactivation) invalidates every outstanding refresh token.
+	TokenVersion int `gorm:"not null;default:0" json:"-"`
 	MustChangePassword      bool           `gorm:"default:false" json:"must_change_password"`
 
 	// Computed — not stored in DB

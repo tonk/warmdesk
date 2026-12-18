@@ -121,3 +121,25 @@ func TestFoldHeader_longFolded(t *testing.T) {
 func TestFoldHeader_empty(t *testing.T) {
 	assert.Equal(t, "", foldHeader(""))
 }
+
+func TestSanitizeHeaderValue(t *testing.T) {
+	assert.Equal(t, "Hello Bcc: evil@example.com", sanitizeHeaderValue("Hello\r\nBcc: evil@example.com"))
+	assert.Equal(t, "a b c", sanitizeHeaderValue("a\nb\rc"))
+	assert.Equal(t, "ab", sanitizeHeaderValue("a\x00b"))
+	assert.Equal(t, "plain", sanitizeHeaderValue("plain"))
+}
+
+// A ticket title or In-Reply-To with a line break must not add headers to
+// outgoing mail.
+func TestHeaderInjectionIsNeutralised(t *testing.T) {
+	headers := []string{
+		headerLine("To", "customer@example.com"),
+		headerLine("Subject", "Re: [#42] help\r\nBcc: evil@example.com"),
+		headerLine("In-Reply-To", "<id@x>\nBcc: evil2@example.com"),
+	}
+	msg := buildMIMEMessage(headers, "body", "", nil)
+	for _, line := range strings.Split(msg, "\r\n") {
+		assert.False(t, strings.HasPrefix(strings.ToLower(line), "bcc:"), "injected header line: %q", line)
+	}
+	assert.Contains(t, msg, "Subject: Re: [#42] help Bcc: evil@example.com\r\n")
+}

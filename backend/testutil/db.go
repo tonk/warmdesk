@@ -64,6 +64,7 @@ func allModels() []interface{} {
 		&models.FavoriteUser{},
 		&models.CardLink{},
 		&models.Customer{},
+		&models.CustomerContact{},
 		&models.Contract{},
 		&models.ContractTimeSlot{},
 		&models.CustomerFavorite{},

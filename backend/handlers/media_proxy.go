@@ -15,19 +15,43 @@ import (
 
 const maxProxiedImageBytes = 5 * 1024 * 1024 // 5 MiB
 
-// mediaProxyClient uses a custom dialer that connects to a pre-resolved IP
-// address, preventing DNS-rebinding attacks: the IP is checked for safety
-// before dialing, so a DNS change after the check cannot redirect the
-// connection to a private address.
+// mediaProxyClient (shared by the image proxy and link previews) dials only
+// through safeDialContext, which verifies the target of every connection,
+// redirect hops included.
 var mediaProxyClient = &http.Client{
 	Timeout: 8 * time.Second,
 	Transport: &http.Transport{
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			// addr is host:port — the host is already the safe IP chosen by
-			// resolveAndVerify, so we dial it directly.
-			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, addr)
-		},
+		Proxy:       nil, // never route via an environment proxy: the dialer must see the real target
+		DialContext: safeDialContext,
 	},
+	// Every redirect hop is dialed through safeDialContext as well, so a 302
+	// to an internal address is refused at connect time; this only bounds the
+	// chain and keeps it on http(s).
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return fmt.Errorf("too many redirects")
+		}
+		if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
+			return fmt.Errorf("redirect to unsupported scheme %q", req.URL.Scheme)
+		}
+		return nil
+	},
+}
+
+// safeDialContext verifies the target of every connection the proxy client
+// makes — the first request (already rewritten to a verified IP) and every
+// redirect hop (which carries a hostname again) — and dials the verified IP,
+// so neither a redirect nor a DNS change can reach a private address.
+func safeDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	ip, err := resolveAndVerify(host)
+	if err != nil {
+		return nil, fmt.Errorf("refusing to connect to %s: %w", host, err)
+	}
+	return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, net.JoinHostPort(ip, port))
 }
 
 // ProxyImage fetches an external image and serves it from same-origin to comply

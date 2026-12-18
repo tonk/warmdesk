@@ -14,6 +14,7 @@ import (
 	"github.com/tonk/warmdesk/middleware"
 	"github.com/tonk/warmdesk/models"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 // bindErrorMessage turns a ShouldBindJSON error into a specific, user-facing
@@ -363,6 +364,12 @@ func AdminUpdateUser(c *gin.Context) {
 
 	if len(updates) > 0 {
 		updates["settings_updated_at"] = time.Now()
+	}
+	// A password set by an admin, or a deactivation, ends every session of
+	// the user: their refresh tokens carry the old TokenVersion.
+	_, passwordSet := updates["password_hash"]
+	if active, ok := updates["is_active"].(bool); passwordSet || (ok && !active) {
+		updates["token_version"] = gorm.Expr("token_version + 1")
 	}
 
 	if err := database.DB.Model(&models.User{}).Where("id = ?", id).Updates(updates).Error; err != nil {

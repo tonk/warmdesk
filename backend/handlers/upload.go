@@ -10,6 +10,8 @@ import (
 
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/gin-gonic/gin"
+	"github.com/tonk/warmdesk/database"
+	"github.com/tonk/warmdesk/models"
 )
 
 var allowedImageTypes = map[string]bool{
@@ -123,4 +125,48 @@ func deleteOldUpload(oldURL, newURL string) {
 	}
 	name := filepath.Base(oldURL)
 	_ = os.Remove(filepath.Join(uploadDir, name))
+}
+
+// uploadsCSP is sent with every /uploads/ response. These files are user
+// supplied (SVG included) and served from the app origin; "sandbox" without
+// allow-scripts makes a browser that opens one directly treat it as an opaque
+// origin with scripts disabled, so a crafted SVG cannot run code with the
+// user's session. Rendering through <img> is unaffected.
+const uploadsCSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"
+
+// ServeUploads returns the handler for GET/HEAD /uploads/*filepath: the
+// unauthenticated files referenced by URL (avatars, customer/company logos,
+// group/project avatars). Attachments share the upload directory but must only
+// be fetched through DownloadAttachment, which checks access — so a file that
+// is an attachment is answered with 404 here, as are directories and anything
+// that is not a plain file name.
+func ServeUploads(uploadDir string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		name := strings.TrimPrefix(c.Param("filepath"), "/")
+		if name == "" || name != filepath.Base(name) || strings.HasPrefix(name, ".") || strings.Contains(name, `\`) {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		var attachments int64
+		if err := database.DB.Model(&models.Attachment{}).Where("stored_name = ?", name).Count(&attachments).Error; err != nil {
+			c.Status(http.StatusServiceUnavailable)
+			return
+		}
+		if attachments > 0 {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		path := filepath.Join(uploadDir, name)
+		info, err := os.Stat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		c.Header("Content-Security-Policy", uploadsCSP)
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.File(path)
+	}
 }

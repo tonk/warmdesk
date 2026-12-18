@@ -26,6 +26,9 @@ type Claims struct {
 	// Empty = normal access token.
 	Purpose        string `json:"purpose,omitempty"`
 	PasskeySession string `json:"passkey_session,omitempty"`
+	// TokenVersion (refresh tokens only) must equal User.TokenVersion for the
+	// token to be accepted; see handlers.Refresh.
+	TokenVersion int `json:"tv,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -61,11 +64,18 @@ func (s *AuthService) IssueAccessToken(userID uint, username, role string) (stri
 }
 
 func (s *AuthService) IssueRefreshToken(userID uint, username, role string) (string, error) {
+	return s.IssueRefreshTokenVersion(userID, username, role, 0)
+}
+
+// IssueRefreshTokenVersion issues a refresh token bound to the user's current
+// TokenVersion, so bumping that version revokes it.
+func (s *AuthService) IssueRefreshTokenVersion(userID uint, username, role string, version int) (string, error) {
 	claims := Claims{
-		UserID:     userID,
-		Username:   username,
-		GlobalRole: role,
-		Purpose:    "refresh",
+		UserID:       userID,
+		Username:     username,
+		GlobalRole:   role,
+		Purpose:      "refresh",
+		TokenVersion: version,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(7 * 24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

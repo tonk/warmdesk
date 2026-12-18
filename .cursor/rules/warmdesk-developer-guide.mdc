@@ -111,7 +111,7 @@ Key settings (`warmdesk.yaml.example` has full documentation):
 | `max_upload_mb` | `MAX_UPLOAD_MB` | `25` |
 | `redis_url` | `REDIS_URL` | *(optional — enables horizontal scaling)* |
 | `allowed_origins` | `ALLOWED_ORIGINS` | `http://localhost:5173` — `*` blocked in `release` mode |
-| `trusted_proxies` | `TRUSTED_PROXIES` | *(empty — trust no proxy headers; comma-separated CIDRs/IPs)* |
+| `trusted_proxies` | `TRUSTED_PROXIES` | *(empty — trust no proxy headers; comma-separated CIDRs/IPs). `middleware.ProxyHeaderWarning` logs a one-time warning when `X-Forwarded-For`/`X-Real-IP` arrive from a peer not listed here — then every user shares the proxy's rate-limit bucket.* |
 | `tls_cert` / `tls_key` | `TLS_CERT` / `TLS_KEY` | *(empty — set both to enable HTTPS directly)* |
 | `base_url` | `BASE_URL` | *(empty — used in Swagger host and email links)* |
 | `default_locale` | `DEFAULT_LOCALE` | `en` |
@@ -145,7 +145,7 @@ Triggered manually via `POST /api/v1/admin/system/backup` (admin) or `POST /api/
 
 ### Authentication
 - **JWT access token**: 15 min expiry, HS256. Claims: `UserID`, `Username`, `GlobalRole`.
-- **JWT refresh token**: 7 day expiry. Auto-refreshes silently on 401.
+- **JWT refresh token**: 7 day expiry. Auto-refreshes silently on 401. Refresh tokens carry the user's `TokenVersion` (`tv` claim); `Refresh` rejects a token whose version differs from `User.TokenVersion`, and any token of a deactivated user. The version is bumped on password change (`ChangePassword` then hands the current session a fresh pair, so only the *other* sessions end), password reset, and an admin setting a password or deactivating the user (`AdminUpdateUser`). Tokens issued before this existed have no `tv` (= 0) and stay valid until the first bump.
 - **Browser transport**: tokens are issued as **httpOnly + SameSite=Strict cookies** (`access_token`, `refresh_token`) by `setAuthCookies` in `handlers/auth.go`. JavaScript never sees the token; the browser attaches it to every request automatically. On startup the SPA calls `authStore.initSession()` → `GET /me` to hydrate user state from the cookie.
 - **Tauri transport**: there is no httpOnly cookie jar in the WebView, so tokens are kept in `sessionStorage` and attached as an `Authorization: Bearer …` header by `api/client.js`. This is the security limitation described later in this document.
 - **MFA / TOTP**: optional per-user. When enabled, password and passkey login return `{mfa_required: true, mfa_token}` (a 5-minute purpose-restricted JWT from `IssueMFAToken`) and the frontend posts the 6-digit code back to complete login. TOTP secret generation/verification lives in `services/auth_service.go` (`GenerateTOTPSecret`, `VerifyTOTP`).
@@ -188,7 +188,7 @@ MIME type is detected server-side from the first 512 bytes of the saved file (`n
 Settings (SMTP, locale defaults, company branding, session timeout, …) are stored as key/value rows in `system_settings`. They are read at request time via `loadAllSettings()` so changes take effect **without a restart**. `handlers/system.go` owns all setting keys as package-level constants.
 
 ### WebSocket
-- One project `Hub` per project, created on first connection and destroyed when empty (`ws/hub.go`).
+- One project `Hub` per project, created on first connection and destroyed when empty (`ws/hub.go`). A hub has **no goroutine of its own**: `Register`/`Unregister`/`fanout` work directly under `Hub.mu` (lock order: `hubsMu` before `Hub.mu`), and every send to a client goes through `Client.trySend`, which never blocks and never sends on a closed channel (`Client.close` closes it exactly once). `Register` puts the client in the hub that is *current* for the project, so a client can't end up in a hub that was removed between `GetOrCreateHub` and `Register`.
 - Per-user notification hubs are stored in the same map under `userID | 0x80000000` so they don't collide with project IDs. Use `ws.GetOrCreateUserHub(userID)` and the convenience helpers `ws.BroadcastToUser(userID, msg)`, `ws.IsUserOnline(userID)`, `ws.GetAllOnlineUsers()`.
 - Messages are JSON `{type, payload}`. Handlers call `ws.BroadcastToProject(projectID, msg)` for board/chat/topic events.
 - For horizontal scaling, set `redis_url`: broadcasts route through a Redis pub/sub channel instead of in-process memory (`ws/pubsub_redis.go`).
@@ -255,7 +255,9 @@ Theme is controlled by a `data-theme` attribute on `<html>`. CSS custom properti
 
 Files are stored in `upload_dir` (default `./uploads`) with randomised hex names. The original filename and MIME type are recorded in the `attachments` table. Ownership is by `owner_type` + `owner_id` (`card`, `card_comment`, `chat_message`, `conv_message`, `ticket`, `ticket_message`). Images are served inline; other files are forced as downloads.
 
-`DownloadAttachment` verifies project membership or conversation participation before serving the file (see Security hardening above). The `Content-Disposition` filename is escaped to prevent header injection.
+`/uploads/*` is **not** a plain static route: `handlers.ServeUploads` serves only URL-referenced files (avatars, logos) without authentication, answers 404 for any file that is an `attachments.stored_name` (those must go through `DownloadAttachment`'s access checks), for directories and for dotfiles, and sends a `sandbox` CSP (`uploadsCSP`) so a user-uploaded SVG opened directly cannot run script on the app origin.
+
+`DownloadAttachment` verifies project membership or conversation participation before serving the file (see Security hardening above). Ticket attachments (`ticket`, `ticket_message`) follow `ticketAttachmentAccess`: non-customer users need `helpdesk_enabled` (the download route is outside the helpdesk route group) plus `canSeeTicket`; `customer`-role users never get attachments of private messages, problem tickets or inbox tickets. The `Content-Disposition` filename is escaped to prevent header injection.
 
 Avatars, customer/company logos, and project/group avatars are not `attachments` rows — they're plain files referenced directly by a URL column on their owning record (`User.AvatarURL`, `Customer.LogoURL`, etc.). `backend/cmd/gc-uploads` is a standalone CLI that scans `upload_dir` for files no longer referenced by any user/customer/project/group/system-setting/attachment row and lists them (dry run by default) or deletes them with `--delete` — useful for reclaiming orphans left behind by replace-without-delete bugs in earlier releases (fixed in v0.16.4 for new replacements going forward).
 
@@ -379,6 +381,8 @@ Stored on `User.DashboardDefault` (GORM default `"boards"`). Values: `"boards"` 
 After the IMAP poller creates a ticket from an incoming email it **moves** the message to a separate folder so it is never processed twice. The destination defaults to `"Processed"` and is configurable via `processed_mailbox` in `warmdesk.yaml`. The folder is created automatically if it does not exist.
 
 **The poller only watches the source mailbox** (default `INBOX`, configurable via `mailbox`). Emails in the `Processed` folder are never re-scanned — this is intentional. If a user cannot find a message in their inbox, it was successfully picked up and will be in `Processed`.
+
+**Replies are only threaded onto a ticket the sender may reply to.** A mail matched to an existing ticket (via `X-WarmDesk-Ticket-Id`, `In-Reply-To`/`References` or `[#N]` in the subject) is added there only when `senderMayReplyToTicket` allows it: the ticket's `from_email`, a `CustomerContact` of the ticket's customer, a global admin, or an active user with (direct or group) access to that customer — for a ticket without customer, an active helpdesk agent. Otherwise the mail becomes a new ticket, so a guessed ticket number can't be used to write into (and reopen) someone else's ticket.
 
 If the IMAP server does not support `MOVE` (RFC 6851), the service falls back to marking the message as `\Seen` in place rather than relocating it.
 
