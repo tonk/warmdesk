@@ -185,6 +185,17 @@ token:
   returned: when webhook created or token regenerated
   type: str
   sample: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
+
+secret:
+  description:
+    - The signing secret of a git webhook (C(gitea), C(github), C(gitlab)),
+      separate from the URL token. Enter it as the webhook secret on the git
+      platform; unsigned deliveries are refused.
+    - Only present immediately after creating a git webhook or regenerating
+      its token (WarmDesk v0.57.0 and later). It cannot be retrieved again.
+  returned: when a git webhook is created or its token regenerated
+  type: str
+  sample: "0f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a6978"
 """
 
 from ansible.module_utils.basic import AnsibleModule
@@ -259,11 +270,15 @@ def run_module():
                 '/projects/%s/webhooks' % project_slug,
                 dict(name=p['name'], type=p['type']),
             )
-            # The creation response includes the full plain-text token once.
+            # The creation response includes the full plain-text token (and,
+            # for git webhooks, the signing secret) once.
             plain_token = result.pop('token', None)
+            secret = result.pop('secret', None)
             ret = dict(changed=True, webhook=result)
             if plain_token:
                 ret['token'] = plain_token
+            if secret:
+                ret['secret'] = secret
             module.exit_json(**ret)
 
         # ------------------------------------------------------------------ #
@@ -275,19 +290,29 @@ def run_module():
             regen = client.post(
                 '/projects/%s/webhooks/%d/regenerate' % (project_slug, existing['id'])
             )
-            # /regenerate only returns {token, token_hint} — merge the fresh
-            # hint into the pre-rotation webhook dict so callers reading
+            # /regenerate returns {token, token_hint} (plus secret and
+            # signature_required for git webhooks) — merge the fresh hint into
+            # the pre-rotation webhook dict so callers reading
             # webhook.token_hint after rotation see the current value, not
             # the one that just became invalid.
             webhook = dict(existing)
             if regen and 'token_hint' in regen:
                 webhook['token_hint'] = regen['token_hint']
+            if regen and 'signature_required' in regen:
+                webhook['signature_required'] = regen['signature_required']
             ret = dict(changed=True, webhook=webhook)
             if regen and 'token' in regen:
                 ret['token'] = regen['token']
                 module.warn(
                     'Webhook token has been regenerated. '
                     'Update any CI/CD systems that use the old token.'
+                )
+            if regen and regen.get('secret'):
+                ret['secret'] = regen['secret']
+                module.warn(
+                    'The git webhook also has a new signing secret: enter it in '
+                    'the webhook settings of the git platform, or every delivery '
+                    'is refused.'
                 )
             module.exit_json(**ret)
 
