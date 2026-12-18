@@ -3323,6 +3323,8 @@
     "cat_travel": "Resprojekt",
     "reset_categories": "Tillbaka till att gissa utifrån projektnamn",
     "month_caption": "Bokförda timmar mot normen per dag i {month} {year}",
+    "travel_month_caption": "Restid och avstånd per dag i {month} {year}",
+    "no_travel_month": "Ingen restid eller sträcka bokförd i {month}.",
     "weekend": "Helg",
     "holiday": "Helgdag",
     "remark": "Anmärkning",

@@ -1332,7 +1332,7 @@ Above the table are the year totals, the figures up to today, and what is planne
 
 Click a month name to see that month per day: the norm, worked time (with travel and its declarable part), kilometres, sick and vacation time, the total booked and the difference for every date, with weekends and holidays marked (a holiday shows its name). The arrows next to the month name step to the previous or next month, and *Back to the year* returns to the month table.
 
-The *PDF* button next to *Settings* (shown on the *Norm* and *Travel* sub-tabs) downloads the same overview as a landscape PDF: the year totals, the norm basis, the month table and the public holidays with their weekday and name. For the *Norm* PDF, *Export options* also offers *Year overview only* or *Year overview and each month per day*; the second adds a page per month with the same day table as on screen. The choice is remembered. *Export options* next to it sets the PDF font, the PDF language (*Auto* follows your own language) and whether page numbers are shown; these are the same options as on the *Report* tab, so a choice made in one place applies to both. Distances are labelled in the unit chosen in *Settings → Distance unit* (km or miles).
+The *PDF* button next to *Settings* (shown on the *Norm* and *Travel* sub-tabs) downloads the same overview as a landscape PDF: the year totals, the norm basis, the month table and the public holidays with their weekday and name. *Export options* next to it sets the PDF font, the PDF language (*Auto* follows your own language) and whether page numbers are shown; these are the same options as on the *Report* tab, so a choice made in one place applies to both. For the *Norm* PDF it also offers *Year overview only* or *Year overview and each month per day*; the second adds a page per month with the same day table as on screen. The choice is remembered. Distances are labelled in the unit chosen in *Settings → Distance unit* (km or miles).
 
 ==== Checks
 
@@ -1352,6 +1352,8 @@ A second section shows every description used per project, most variants first �
 image::../screenshots/30-time-overview-travel.png[The Travel overview: time and kilometres per route,pdfwidth=100%]
 
 Travel time and kilometres per month, per direction, per customer and per route. For every entry on a travel project the *own time* is the project's undeclarable minutes (never more than the entry itself); the rest is *declarable*.
+
+Click a month name in the month table to see the days of that month with travel or kilometres: per date the routes (with their direction), the customers, the number of travel entries, the total, own and declarable time, and the distance. The arrows step to the previous or next month, and *Back to the year* returns to the tables.
 The kilometres include *every* entry with a distance, not only travel: kilometres booked on a work entry count too (usually under _No direction_, with the description as the route), but that entry's time, entry and day are not counted as travel.
 
 The *PDF* button (also shown on the *Travel* sub-tab) downloads this overview as a landscape PDF using the same *Export options*: the odometer readings with the distance driven in total, the business and the private part (with the same warning when the business distance exceeds the difference between the readings), followed by all four tables; long route lists continue on the next page with the table header repeated.

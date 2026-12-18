@@ -3323,6 +3323,8 @@
     "cat_travel": "Projetos de deslocação",
     "reset_categories": "Voltar a deduzir pelo nome do projeto",
     "month_caption": "Horas registadas face à norma por dia em {month} de {year}",
+    "travel_month_caption": "Viagens e distância por dia em {month} de {year}",
+    "no_travel_month": "Nenhuma viagem ou distância registada em {month}.",
     "weekend": "Fim de semana",
     "holiday": "Feriado",
     "remark": "Observação",

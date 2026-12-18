@@ -100,3 +100,50 @@ func TestOverviewNormPDFMonths(t *testing.T) {
 	require.Equal(t, 1, year)
 	require.Equal(t, year+12, render("&months=1"))
 }
+
+// Every travel month lists its days with travel or kilometres; they add up
+// to the month, carry the customers and the travel routes with direction.
+func TestOverviewTravelMonthDays(t *testing.T) {
+	f := setupOverview(t)
+	defer f.cleanup()
+
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.travel.ID, Date: day("2026-03-30"), Minutes: 90, Description: "Python - Plaats - Heen", Distance: fp(95)})
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.travel.ID, Date: day("2026-03-30"), Minutes: 105, Description: "Python - Plaats - Terug", Distance: fp(95)})
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.teach.ID, Date: day("2026-03-30"), Minutes: 480}) // no km: not counted
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.teach.ID, Date: day("2026-03-02"), Minutes: 480, Description: "Lesgeven", Distance: fp(12.5)})
+
+	var o TravelOverview
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2026", &o))
+	for _, m := range o.Months {
+		require.NotNil(t, m.PerDay, "month %d", m.Month)
+		var mins, own, decl, entries int
+		var km float64
+		for _, d := range m.PerDay {
+			mins += d.TotalMinutes
+			own += d.OwnMinutes
+			decl += d.DeclarableMinutes
+			entries += d.Entries
+			km += d.Distance
+		}
+		require.Equal(t, m.TotalMinutes, mins)
+		require.Equal(t, m.OwnMinutes, own)
+		require.Equal(t, m.DeclarableMinutes, decl)
+		require.Equal(t, m.Entries, entries)
+		require.Equal(t, m.Distance, km)
+	}
+
+	mar := o.Months[2].PerDay
+	require.Len(t, mar, 2)
+	require.Equal(t, "2026-03-02", mar[0].Date) // date order
+	require.Equal(t, 0, mar[0].Entries, "only the kilometres of a work entry")
+	require.Equal(t, 12.5, mar[0].Distance)
+	require.Empty(t, mar[0].Routes, "routes come from travel entries only")
+	require.Equal(t, []string{"Acme"}, mar[0].Customers)
+
+	d := mar[1]
+	require.Equal(t, 2, d.Entries)
+	require.Equal(t, 195, d.TotalMinutes)
+	require.Equal(t, 190.0, d.Distance)
+	require.Equal(t, []travelDayRoute{{"Python - Plaats", "out"}, {"Python - Plaats", "back"}}, d.Routes)
+	require.Empty(t, o.Months[0].PerDay)
+}

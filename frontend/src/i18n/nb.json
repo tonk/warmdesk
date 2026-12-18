@@ -3323,6 +3323,8 @@
     "cat_travel": "Reiseprosjekter",
     "reset_categories": "Tilbake til å gjette ut fra prosjektnavn",
     "month_caption": "Registrerte timer mot normen per dag i {month} {year}",
+    "travel_month_caption": "Reisetid og avstand per dag i {month} {year}",
+    "no_travel_month": "Ingen reisetid eller avstand registrert i {month}.",
     "weekend": "Helg",
     "holiday": "Helligdag",
     "remark": "Merknad",

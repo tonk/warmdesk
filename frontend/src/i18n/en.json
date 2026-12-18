@@ -3320,6 +3320,8 @@
     "cat_travel": "Travel projects",
     "reset_categories": "Back to guessing by project name",
     "month_caption": "Hours booked against the norm per day in {month} {year}",
+    "travel_month_caption": "Travel and distance per day in {month} {year}",
+    "no_travel_month": "No travel or distance booked in {month}.",
     "weekend": "Weekend",
     "holiday": "Public holiday",
     "remark": "Remark",

@@ -51,7 +51,13 @@
       </table>
     </div>
 
-    <div class="ov-table-wrap">
+    <TravelMonthDetail
+      v-if="selectedMonth"
+      :month="selectedMonth" :year="data.year" :unit="unit"
+      @back="closeMonth" @select="openMonth"
+    />
+    <div v-else class="ov-table-wrap">
+      <p v-if="data.months?.[0]?.per_day" class="ov-muted">{{ $t('timeOverview.month_hint') }}</p>
       <table class="ov-table">
         <caption>{{ $t('timeOverview.travel_by_month') }}</caption>
         <thead><tr>
@@ -60,7 +66,16 @@
         </tr></thead>
         <tbody>
           <tr v-for="m in data.months" :key="m.month">
-            <th scope="row" class="ov-left">{{ monthName(locale, m.month) }}</th>
+            <th scope="row" class="ov-left">
+              <button
+                v-if="m.per_day"
+                :ref="(el) => setMonthButton(m.month, el)"
+                type="button" class="ov-link ov-month-link"
+                :aria-label="$t('timeOverview.open_month', { month: monthName(locale, m.month) })"
+                @click="openMonth(m.month)"
+              >{{ monthName(locale, m.month) }}</button>
+              <template v-else>{{ monthName(locale, m.month) }}</template>
+            </th>
             <td v-for="c in cols" :key="c.key">{{ c.fmt(m[c.key]) }}</td>
           </tr>
         </tbody>
@@ -111,9 +126,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fmtHM, fmtKm, monthName, distanceKey } from '@/utils/timeOverviewFormat'
+import TravelMonthDetail from './TravelMonthDetail.vue'
 import './overview.css'
 
 const props = defineProps({
@@ -140,6 +156,22 @@ function save() {
   emit('save-odometer', { odometer_start: toNum(start.value), odometer_end: toNum(end.value), business_km_all_entries: allEntries.value })
 }
 
+// The month shown per day (1–12), or 0 for the month table.
+const monthNo = ref(0)
+const selectedMonth = computed(() =>
+  monthNo.value ? props.data.months?.find((m) => m.month === monthNo.value && m.per_day) || null : null)
+const monthButtons = {}
+const setMonthButton = (month, el) => { if (el) monthButtons[month] = el }
+function openMonth(month) {
+  if (month >= 1 && month <= 12) monthNo.value = month
+}
+// Back to the month table, with focus on the month that was open.
+function closeMonth() {
+  const last = monthNo.value
+  monthNo.value = 0
+  nextTick(() => monthButtons[last]?.focus())
+}
+
 // Per-row days are shown inside a row's own scope only; totals use data.total_days.
 const cols = computed(() => [
   { key: 'entries', label: t('timeOverview.entries'), fmt: (v) => v ?? 0 },
@@ -158,5 +190,7 @@ const directionRows = computed(() => [
 
 <style scoped>
 .odo-form { max-width: 460px; }
+.ov-month-link { font-weight: 600; text-decoration: none; }
+.ov-month-link:hover { text-decoration: underline; }
 .odo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>

@@ -3323,6 +3323,8 @@
     "cat_travel": "Progetti di trasferta",
     "reset_categories": "Torna a dedurre dal nome del progetto",
     "month_caption": "Ore registrate rispetto alla norma per giorno a {month} {year}",
+    "travel_month_caption": "Viaggi e distanza al giorno a {month} {year}",
+    "no_travel_month": "Nessun viaggio o distanza registrati a {month}.",
     "weekend": "Fine settimana",
     "holiday": "Giorno festivo",
     "remark": "Nota",

@@ -3323,6 +3323,8 @@
     "cat_travel": "Proyectos de viaje",
     "reset_categories": "Volver a deducir por nombre de proyecto",
     "month_caption": "Horas registradas frente a la norma por día en {month} de {year}",
+    "travel_month_caption": "Viajes y distancia por día en {month} de {year}",
+    "no_travel_month": "No hay viajes ni distancia registrados en {month}.",
     "weekend": "Fin de semana",
     "holiday": "Día festivo",
     "remark": "Observación",

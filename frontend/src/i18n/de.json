@@ -3323,6 +3323,8 @@
     "cat_travel": "Projekte für Reisezeit",
     "reset_categories": "Zurück zur Ableitung aus Projektnamen",
     "month_caption": "Gebuchte Stunden gegenüber der Norm pro Tag im {month} {year}",
+    "travel_month_caption": "Reisezeit und Entfernung pro Tag im {month} {year}",
+    "no_travel_month": "Keine Reisezeit oder Entfernung im {month} gebucht.",
     "weekend": "Wochenende",
     "holiday": "Feiertag",
     "remark": "Bemerkung",

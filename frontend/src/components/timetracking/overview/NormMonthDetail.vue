@@ -1,17 +1,9 @@
 <template>
   <section class="ov-month" :aria-labelledby="headingId">
-    <div class="ov-month-nav">
-      <button type="button" class="ov-btn" @click="$emit('back')">&#8592; {{ $t('timeOverview.back_to_year') }}</button>
-      <button
-        type="button" class="ov-btn" :disabled="month.month <= 1"
-        :aria-label="$t('timeOverview.prev_month')" @click="$emit('select', month.month - 1)"
-      >&#9664;</button>
-      <h3 :id="headingId" ref="headingRef" class="ov-h3 ov-month-title" tabindex="-1">{{ title }}</h3>
-      <button
-        type="button" class="ov-btn" :disabled="month.month >= 12"
-        :aria-label="$t('timeOverview.next_month')" @click="$emit('select', month.month + 1)"
-      >&#9654;</button>
-    </div>
+    <OverviewMonthNav
+      :month="month.month" :year="year" :heading-id="headingId"
+      @back="$emit('back')" @select="(m) => $emit('select', m)"
+    />
 
     <div class="ov-table-wrap">
       <table class="ov-table">
@@ -69,10 +61,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName, distanceKey } from '@/utils/timeOverviewFormat'
+import OverviewMonthNav from './OverviewMonthNav.vue'
 import './overview.css'
 
 // One month of the Norm overview per day (the API's months[].days).
@@ -87,12 +79,6 @@ defineEmits(['back', 'select'])
 const { t, locale } = useI18n()
 const { formatDate } = useDateFormat()
 const headingId = `ov-month-h-${Math.random().toString(36).slice(2, 8)}`
-const headingRef = ref(null)
-
-const title = computed(() => {
-  const m = monthName(locale.value, props.month.month)
-  return `${m.charAt(0).toUpperCase()}${m.slice(1)} ${props.year}`
-})
 
 // Empty instead of 0:00, so only what was booked stands out.
 const hm = (m) => (m ? fmtHM(m) : '')
@@ -104,20 +90,10 @@ function remark(d) {
   if (d.weekend) return t('timeOverview.weekend')
   return ''
 }
-
-// Move focus to the month heading when the detail opens or the month
-// changes, so keyboard and screen-reader users land on the new content.
-const focusHeading = () => nextTick(() => headingRef.value?.focus())
-onMounted(focusHeading)
-watch(() => props.month.month, focusHeading)
 </script>
 
 <style scoped>
 .ov-month { display: flex; flex-direction: column; gap: 10px; }
-.ov-month-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ov-month-title { min-width: 10em; text-align: center; font-size: 15px; }
-.ov-month-title:focus { outline: none; }
-.ov-month-title:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .ov-weekday { color: var(--color-text-muted); font-weight: 400; margin-left: 4px; }
 .ov-day-free th, .ov-day-free td { background: var(--color-surface); }
 .ov-day-planned th, .ov-day-planned td { color: var(--color-text-muted); }

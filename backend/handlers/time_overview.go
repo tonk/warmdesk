@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -519,6 +520,25 @@ func (a *travelAcc) addKm(e models.TimeEntry) {
 type travelMonthRow struct {
 	Month int `json:"month"`
 	travelAcc
+	// PerDay lists the days of the month with travel or kilometres, in date
+	// order; always present (empty for a month without any), so a client
+	// can tell a server that sends them from one that does not. (Days is
+	// the embedded day count.)
+	PerDay []travelDayRow `json:"per_day"`
+}
+
+// travelDayRow is one day of a travel month: the same figures, plus the
+// customers of its entries and the routes of its travel entries.
+type travelDayRow struct {
+	Date string `json:"date"`
+	travelAcc
+	Customers []string         `json:"customers"`
+	Routes    []travelDayRoute `json:"routes"`
+}
+
+type travelDayRoute struct {
+	Route     string `json:"route"`
+	Direction string `json:"direction"` // out | back | "" (none)
 }
 
 type travelCustomerRow struct {
@@ -570,6 +590,7 @@ func buildTravelOverview(sc *overviewScope) TravelOverview {
 	}
 	byCust := map[uint]*travelCustomerRow{}
 	byRoute := map[string]*travelRouteRow{}
+	byDay := map[string]*travelDayRow{}
 	projects := map[uint]bool{}
 	for _, e := range sc.Entries {
 		travel := sc.category(e) == overviewCatTravel
@@ -593,6 +614,19 @@ func buildTravelOverview(sc *overviewScope) TravelOverview {
 		add(&months[int(e.Date.UTC().Month())-1].travelAcc)
 		add(&out.Total)
 		route, dir := travelDirection(e.Description)
+		dk := dateKey(e.Date)
+		dr := byDay[dk]
+		if dr == nil {
+			dr = &travelDayRow{Date: dk, Customers: []string{}, Routes: []travelDayRoute{}}
+			byDay[dk] = dr
+		}
+		add(&dr.travelAcc)
+		if e.Customer != nil && !slices.Contains(dr.Customers, e.Customer.Name) {
+			dr.Customers = append(dr.Customers, e.Customer.Name)
+		}
+		if r := (travelDayRoute{Route: route, Direction: dir}); travel && route != "" && !slices.Contains(dr.Routes, r) {
+			dr.Routes = append(dr.Routes, r)
+		}
 		switch dir {
 		case "out":
 			add(&out.Out)
@@ -626,6 +660,18 @@ func buildTravelOverview(sc *overviewScope) TravelOverview {
 			byRoute[key] = rr
 		}
 		add(&rr.travelAcc)
+	}
+	for i := range months {
+		months[i].PerDay = []travelDayRow{}
+	}
+	for _, dr := range byDay {
+		if t, err := time.Parse("2006-01-02", dr.Date); err == nil {
+			m := &months[int(t.Month())-1]
+			m.PerDay = append(m.PerDay, *dr)
+		}
+	}
+	for i := range months {
+		sort.Slice(months[i].PerDay, func(a, b int) bool { return months[i].PerDay[a].Date < months[i].PerDay[b].Date })
 	}
 	out.Months = months
 	out.TotalDays = out.Total.Days
