@@ -2,7 +2,7 @@
 title: "v0.54.1: Vacation days booked"
 date: "2026-12-18"
 author: "Ton Kersten"
-description: "The Norm overview line now says \\"Vacation days booked\\", so the number cannot be mistaken for the available days."
+description: "The Norm overview line now says Vacation days booked, so the number cannot be mistaken for the available days."
 draft: false
 ---
 :doctype: article

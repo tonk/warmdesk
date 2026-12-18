@@ -14,7 +14,7 @@
 
       <ul class="post-list">
         {{- $fallbackOrder := slice "install" "user-guide" "admin-guide" "api" "database-schema" }}
-        {{- $meta := index site.Data "docs_nav_order" | default dict }}
+        {{- $meta := index hugo.Data "docs_nav_order" | default dict }}
         {{- $order := $meta.order | default $fallbackOrder }}
         {{- $pages := .Pages }}
         {{- range $order }}

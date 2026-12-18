@@ -10,7 +10,7 @@
         <p class="docs-sidebar-title">Documentation</p>
         <ul class="docs-nav">
           {{- $fallbackOrder := slice "install" "user-guide" "admin-guide" "api" "database-schema" }}
-          {{- $meta := index site.Data "docs_nav_order" | default dict }}
+          {{- $meta := index hugo.Data "docs_nav_order" | default dict }}
           {{- $order := $meta.order | default $fallbackOrder }}
           {{- $pages := slice }}
           {{- with site.GetPage "/docs" }}
