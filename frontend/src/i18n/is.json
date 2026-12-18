@@ -3321,6 +3321,18 @@
     "cat_sick": "Veikindaverkefni",
     "cat_vacation": "Orlofsverkefni",
     "cat_travel": "Ferðaverkefni",
-    "reset_categories": "Aftur í að giska út frá heiti verkefnis"
+    "reset_categories": "Aftur í að giska út frá heiti verkefnis",
+    "month_caption": "Skráðar stundir miðað við viðmið á dag í {month} {year}",
+    "weekend": "Helgi",
+    "holiday": "Frídagur",
+    "remark": "Athugasemd",
+    "back_to_year": "Aftur í árið",
+    "prev_month": "Fyrri mánuður",
+    "next_month": "Næsti mánuður",
+    "open_month": "Sýna {month} eftir dögum",
+    "month_hint": "Veldu mánuð til að sjá hann eftir dögum.",
+    "pdf_content": "Viðmiðs-PDF",
+    "pdf_content_year": "Aðeins ársyfirlit",
+    "pdf_content_months": "Ársyfirlit og hver mánuður eftir dögum"
   }
 }

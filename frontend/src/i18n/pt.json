@@ -3321,6 +3321,18 @@
     "cat_sick": "Projetos de doença",
     "cat_vacation": "Projetos de férias",
     "cat_travel": "Projetos de deslocação",
-    "reset_categories": "Voltar a deduzir pelo nome do projeto"
+    "reset_categories": "Voltar a deduzir pelo nome do projeto",
+    "month_caption": "Horas registadas face à norma por dia em {month} de {year}",
+    "weekend": "Fim de semana",
+    "holiday": "Feriado",
+    "remark": "Observação",
+    "back_to_year": "Voltar ao ano",
+    "prev_month": "Mês anterior",
+    "next_month": "Mês seguinte",
+    "open_month": "Mostrar {month} por dia",
+    "month_hint": "Escolha um mês para o ver por dia.",
+    "pdf_content": "PDF da norma",
+    "pdf_content_year": "Apenas o resumo anual",
+    "pdf_content_months": "Resumo anual e cada mês por dia"
   }
 }

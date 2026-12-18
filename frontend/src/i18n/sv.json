@@ -3321,6 +3321,18 @@
     "cat_sick": "Sjukprojekt",
     "cat_vacation": "Semesterprojekt",
     "cat_travel": "Resprojekt",
-    "reset_categories": "Tillbaka till att gissa utifrån projektnamn"
+    "reset_categories": "Tillbaka till att gissa utifrån projektnamn",
+    "month_caption": "Bokförda timmar mot normen per dag i {month} {year}",
+    "weekend": "Helg",
+    "holiday": "Helgdag",
+    "remark": "Anmärkning",
+    "back_to_year": "Tillbaka till året",
+    "prev_month": "Föregående månad",
+    "next_month": "Nästa månad",
+    "open_month": "Visa {month} per dag",
+    "month_hint": "Välj en månad för att se den per dag.",
+    "pdf_content": "Norm-PDF",
+    "pdf_content_year": "Endast årsöversikten",
+    "pdf_content_months": "Årsöversikt och varje månad per dag"
   }
 }

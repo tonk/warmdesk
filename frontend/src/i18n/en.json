@@ -3318,6 +3318,18 @@
     "cat_sick": "Sick leave projects",
     "cat_vacation": "Vacation projects",
     "cat_travel": "Travel projects",
-    "reset_categories": "Back to guessing by project name"
+    "reset_categories": "Back to guessing by project name",
+    "month_caption": "Hours booked against the norm per day in {month} {year}",
+    "weekend": "Weekend",
+    "holiday": "Public holiday",
+    "remark": "Remark",
+    "back_to_year": "Back to the year",
+    "prev_month": "Previous month",
+    "next_month": "Next month",
+    "open_month": "Show {month} per day",
+    "month_hint": "Select a month to see it per day.",
+    "pdf_content": "Norm PDF",
+    "pdf_content_year": "Year overview only",
+    "pdf_content_months": "Year overview and each month per day"
   }
 }

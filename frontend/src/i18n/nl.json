@@ -3321,6 +3321,18 @@
     "cat_sick": "Projecten voor ziekte",
     "cat_vacation": "Projecten voor vakantie",
     "cat_travel": "Projecten voor reistijd",
-    "reset_categories": "Terug naar afleiden uit projectnamen"
+    "reset_categories": "Terug naar afleiden uit projectnamen",
+    "month_caption": "Geboekte uren ten opzichte van de norm per dag in {month} {year}",
+    "weekend": "Weekend",
+    "holiday": "Feestdag",
+    "remark": "Opmerking",
+    "back_to_year": "Terug naar het jaar",
+    "prev_month": "Vorige maand",
+    "next_month": "Volgende maand",
+    "open_month": "{month} per dag tonen",
+    "month_hint": "Kies een maand om die per dag te zien.",
+    "pdf_content": "Norm-PDF",
+    "pdf_content_year": "Alleen het jaaroverzicht",
+    "pdf_content_months": "Jaaroverzicht en elke maand per dag"
   }
 }

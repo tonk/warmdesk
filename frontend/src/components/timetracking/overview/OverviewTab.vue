@@ -15,7 +15,13 @@
           @click="sub = s"
         >{{ $t('timeOverview.sub_' + s) }}</button>
       </div>
-      <PdfExportOptionsMenu v-if="pdfExporters[sub]" />
+      <PdfExportOptionsMenu v-if="pdfExporters[sub]">
+        <fieldset v-if="sub === 'norm'" class="ov-pdf-content">
+          <legend>{{ $t('timeOverview.pdf_content') }}</legend>
+          <label><input v-model="normPdfMonths" type="radio" :value="false" /> {{ $t('timeOverview.pdf_content_year') }}</label>
+          <label><input v-model="normPdfMonths" type="radio" :value="true" /> {{ $t('timeOverview.pdf_content_months') }}</label>
+        </fieldset>
+      </PdfExportOptionsMenu>
       <button
         v-if="pdfExporters[sub]" type="button" class="ov-btn"
         :disabled="exporting || loading || !data" :aria-busy="String(exporting)"
@@ -86,6 +92,10 @@ const error = ref('')
 const saving = ref(false)
 const settingsOpen = ref(false)
 const exporting = ref(false)
+// Norm PDF: the year overview only, or also a page per month with its days.
+const NORM_PDF_MONTHS_KEY = 'timeOverview.pdfNormMonths'
+const normPdfMonths = ref(localStorage.getItem(NORM_PDF_MONTHS_KEY) === '1')
+watch(normPdfMonths, (v) => localStorage.setItem(NORM_PDF_MONTHS_KEY, v ? '1' : '0'))
 let token = 0
 
 const baseParams = () => ({ year: year.value, ...(props.userId ? { user_id: props.userId } : {}) })
@@ -121,6 +131,7 @@ async function exportPdf() {
     // (also used by the Report tab); lang "auto" is resolved server-side.
     const pdf = await exporter.fetch({
       ...baseParams(), ...pdfOptionParams(), distance_unit: auth.user?.distance_unit || 'km',
+      ...(sub.value === 'norm' && normPdfMonths.value ? { months: '1' } : {}),
     })
     await triggerDownload(pdf, `${exporter.name}-${year.value}.pdf`, 'application/pdf')
   } catch (e) {
@@ -183,4 +194,7 @@ onMounted(load)
 .ov-sub-btn { padding: 5px 14px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-text); cursor: pointer; font-size: 13px; }
 .ov-sub-btn.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; font-weight: 600; }
 .ov-body { min-height: 120px; color: var(--color-text); }
+.ov-pdf-content { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; }
+.ov-pdf-content legend { padding: 0; margin-bottom: 0.2rem; font-weight: 600; }
+.ov-pdf-content label { display: flex; gap: 0.4rem; align-items: center; }
 </style>

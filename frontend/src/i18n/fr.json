@@ -3321,6 +3321,18 @@
     "cat_sick": "Projets de maladie",
     "cat_vacation": "Projets de congés",
     "cat_travel": "Projets de déplacement",
-    "reset_categories": "Revenir à la déduction par nom de projet"
+    "reset_categories": "Revenir à la déduction par nom de projet",
+    "month_caption": "Heures saisies par rapport à la norme par jour en {month} {year}",
+    "weekend": "Week-end",
+    "holiday": "Jour férié",
+    "remark": "Remarque",
+    "back_to_year": "Retour à l'année",
+    "prev_month": "Mois précédent",
+    "next_month": "Mois suivant",
+    "open_month": "Afficher {month} par jour",
+    "month_hint": "Choisissez un mois pour le voir jour par jour.",
+    "pdf_content": "PDF de la norme",
+    "pdf_content_year": "Uniquement l'aperçu annuel",
+    "pdf_content_months": "Aperçu annuel et chaque mois par jour"
   }
 }

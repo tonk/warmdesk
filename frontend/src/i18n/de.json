@@ -3321,6 +3321,18 @@
     "cat_sick": "Projekte für Krankheit",
     "cat_vacation": "Projekte für Urlaub",
     "cat_travel": "Projekte für Reisezeit",
-    "reset_categories": "Zurück zur Ableitung aus Projektnamen"
+    "reset_categories": "Zurück zur Ableitung aus Projektnamen",
+    "month_caption": "Gebuchte Stunden gegenüber der Norm pro Tag im {month} {year}",
+    "weekend": "Wochenende",
+    "holiday": "Feiertag",
+    "remark": "Bemerkung",
+    "back_to_year": "Zurück zum Jahr",
+    "prev_month": "Vorheriger Monat",
+    "next_month": "Nächster Monat",
+    "open_month": "{month} pro Tag anzeigen",
+    "month_hint": "Wählen Sie einen Monat, um ihn pro Tag zu sehen.",
+    "pdf_content": "Norm-PDF",
+    "pdf_content_year": "Nur die Jahresübersicht",
+    "pdf_content_months": "Jahresübersicht und jeder Monat pro Tag"
   }
 }

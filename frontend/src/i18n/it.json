@@ -3321,6 +3321,18 @@
     "cat_sick": "Progetti di malattia",
     "cat_vacation": "Progetti di ferie",
     "cat_travel": "Progetti di trasferta",
-    "reset_categories": "Torna a dedurre dal nome del progetto"
+    "reset_categories": "Torna a dedurre dal nome del progetto",
+    "month_caption": "Ore registrate rispetto alla norma per giorno a {month} {year}",
+    "weekend": "Fine settimana",
+    "holiday": "Giorno festivo",
+    "remark": "Nota",
+    "back_to_year": "Torna all'anno",
+    "prev_month": "Mese precedente",
+    "next_month": "Mese successivo",
+    "open_month": "Mostra {month} per giorno",
+    "month_hint": "Scegli un mese per vederlo giorno per giorno.",
+    "pdf_content": "PDF della norma",
+    "pdf_content_year": "Solo il riepilogo annuale",
+    "pdf_content_months": "Riepilogo annuale e ogni mese per giorno"
   }
 }

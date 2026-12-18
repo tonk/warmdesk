@@ -3321,6 +3321,18 @@
     "cat_sick": "Sygdomsprojekter",
     "cat_vacation": "Ferieprojekter",
     "cat_travel": "Rejseprojekter",
-    "reset_categories": "Tilbage til at gætte ud fra projektnavn"
+    "reset_categories": "Tilbage til at gætte ud fra projektnavn",
+    "month_caption": "Registrerede timer i forhold til normen pr. dag i {month} {year}",
+    "weekend": "Weekend",
+    "holiday": "Helligdag",
+    "remark": "Bemærkning",
+    "back_to_year": "Tilbage til året",
+    "prev_month": "Forrige måned",
+    "next_month": "Næste måned",
+    "open_month": "Vis {month} pr. dag",
+    "month_hint": "Vælg en måned for at se den pr. dag.",
+    "pdf_content": "Norm-PDF",
+    "pdf_content_year": "Kun årsoversigten",
+    "pdf_content_months": "Årsoversigt og hver måned pr. dag"
   }
 }

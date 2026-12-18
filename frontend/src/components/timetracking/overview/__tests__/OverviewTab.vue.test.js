@@ -155,6 +155,25 @@ describe('OverviewTab PDF export', () => {
     w.unmount()
   })
 
+  it('adds the month pages to the Norm PDF when chosen, and remembers the choice', async () => {
+    timeEntriesApi.overviewNormPDF.mockResolvedValue(new ArrayBuffer(1))
+    const w = mount(OverviewTab, { global: { plugins: [i18n] }, attachTo: document.body })
+    await flushPromises()
+
+    await w.get('.pdf-opts-toggle').trigger('click')
+    const radios = w.findAll('.ov-pdf-content input[type=radio]')
+    expect(radios).toHaveLength(2)
+    expect(w.get('.ov-pdf-content legend').text()).toBe('Norm PDF')
+    expect(radios[0].element.checked).toBe(true) // year only by default
+    await radios[1].setValue(true)
+    expect(localStorage.getItem('timeOverview.pdfNormMonths')).toBe('1')
+
+    await pdfButton(w).trigger('click')
+    await flushPromises()
+    expect(timeEntriesApi.overviewNormPDF).toHaveBeenCalledWith(expect.objectContaining({ months: '1' }))
+    w.unmount()
+  })
+
   it('labels distances in miles for a user who uses miles', async () => {
     useAuthStore().user = { id: 1, distance_unit: 'miles' }
     const w = mount(OverviewTab, { global: { plugins: [i18n] } })

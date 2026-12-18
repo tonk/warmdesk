@@ -292,6 +292,29 @@ type normMonthRow struct {
 	BookedDays              int     `json:"booked_days"`
 	UnbookedNormDays        int     `json:"unbooked_norm_days"`
 	PastUnbookedNormDays    int     `json:"past_unbooked_norm_days"`
+	// Days is the month per calendar day (absent on the year total).
+	Days []normDayRow `json:"days,omitempty"`
+}
+
+// normDayRow is one calendar day of a month in the norm overview, counted by
+// the same rules as the month: norm only on norm days, holiday entries are
+// not booked time, travel is part of worked.
+type normDayRow struct {
+	Date                    string  `json:"date"`
+	Weekend                 bool    `json:"weekend"`
+	Holiday                 bool    `json:"holiday"` // the user booked a holiday entry on this day
+	NormDay                 bool    `json:"norm_day"`
+	Planned                 bool    `json:"planned"` // after today
+	Entries                 int     `json:"entries"` // non-holiday entries
+	NormMinutes             int     `json:"norm_minutes"`
+	WorkedMinutes           int     `json:"worked_minutes"`
+	TravelMinutes           int     `json:"travel_minutes"`
+	TravelDeclarableMinutes int     `json:"travel_declarable_minutes"`
+	Distance                float64 `json:"distance"`
+	SickMinutes             int     `json:"sick_minutes"`
+	VacationMinutes         int     `json:"vacation_minutes"`
+	BookedMinutes           int     `json:"booked_minutes"`
+	DiffMinutes             int     `json:"diff_minutes"`
 }
 
 // NormOverview is the shape returned by GetOverviewNorm.
@@ -323,6 +346,23 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 	booked := sc.bookedDays()
 	out := NormOverview{Year: sc.Year, HoursPerWeek: sc.Cfg.HoursPerWeek, NormMinutesPerDay: perDay}
 
+	// One row per calendar day, reached by date while the entries are added.
+	dayIdx := map[string]*normDayRow{}
+	for d := sc.From; d.Before(sc.To); d = d.AddDate(0, 0, 1) {
+		r := &rows[int(d.Month())-1]
+		r.Days = append(r.Days, normDayRow{
+			Date:    dateKey(d),
+			Weekend: d.Weekday() == time.Saturday || d.Weekday() == time.Sunday,
+			Holiday: hol[dateKey(d)],
+			Planned: d.After(sc.Today),
+		})
+	}
+	for i := range rows {
+		for j := range rows[i].Days {
+			dayIdx[rows[i].Days[j].Date] = &rows[i].Days[j]
+		}
+	}
+
 	weekdays := 0
 	for d := sc.From; d.Before(sc.To); d = d.AddDate(0, 0, 1) {
 		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
@@ -344,6 +384,10 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 		r := &rows[int(d.Month())-1]
 		r.NormDays++
 		r.NormMinutes += perDay
+		if dr := dayIdx[dateKey(d)]; dr != nil {
+			dr.NormDay = true
+			dr.NormMinutes = perDay
+		}
 		if !booked[dateKey(d)] {
 			r.UnbookedNormDays++
 			if d.Before(sc.Today) {
@@ -363,21 +407,34 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 			continue
 		}
 		r := &rows[int(e.Date.UTC().Month())-1]
+		dr := dayIdx[dateKey(e.Date)]
+		if dr == nil {
+			dr = &normDayRow{} // cannot happen: entries are loaded for this year
+		}
+		dr.Entries++
 		switch sc.category(e) {
 		case overviewCatSick:
 			r.SickMinutes += e.Minutes
+			dr.SickMinutes += e.Minutes
 		case overviewCatVacation:
 			r.VacationMinutes += e.Minutes
+			dr.VacationMinutes += e.Minutes
 		case overviewCatTravel:
 			r.TravelMinutes += e.Minutes
 			r.TravelDeclarableMinutes += e.Minutes - projUndecl(e)
 			r.WorkedMinutes += e.Minutes
+			dr.TravelMinutes += e.Minutes
+			dr.TravelDeclarableMinutes += e.Minutes - projUndecl(e)
+			dr.WorkedMinutes += e.Minutes
 		default:
 			r.WorkedMinutes += e.Minutes
+			dr.WorkedMinutes += e.Minutes
 		}
 		r.BookedMinutes += e.Minutes
+		dr.BookedMinutes += e.Minutes
 		if e.Distance != nil {
 			r.Distance += *e.Distance
+			dr.Distance += *e.Distance
 		}
 		if !e.Date.UTC().After(sc.Today) {
 			out.BookedToDateMinute += e.Minutes
@@ -386,6 +443,9 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 		}
 	}
 	for i := range rows {
+		for j := range rows[i].Days {
+			rows[i].Days[j].DiffMinutes = rows[i].Days[j].BookedMinutes - rows[i].Days[j].NormMinutes
+		}
 		rows[i].DiffMinutes = rows[i].BookedMinutes - rows[i].NormMinutes
 		t := &out.Total
 		t.NormDays += rows[i].NormDays

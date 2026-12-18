@@ -29,7 +29,9 @@ func GetOverviewNormPDF(c *gin.Context) {
 	}
 	o := buildNormOverview(sc)
 	pc := loadOverviewPDFContext(c, sc)
-	buf, err := buildNormOverviewPDF(o, pc)
+	// ?months=1 adds a page per month with that month's days.
+	withMonths := c.Query("months") == "1" || c.Query("months") == "true"
+	buf, err := buildNormOverviewPDF(o, pc, withMonths)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "pdf generation failed"})
 		return
@@ -174,7 +176,9 @@ func drawOdometerSection(pdf *gofpdf.Fpdf, pc overviewPDFContext, o TravelOvervi
 // tallest one; a label whose longest word does not fit gets a smaller font
 // instead of being broken inside that word ("Niet-geboekte"). The first
 // leftCols columns are left-aligned, the others right-aligned.
-func drawOverviewTableHeader(pdf *gofpdf.Fpdf, ff string, y float64, heads []string, widths []float64, leftCols int) float64 {
+// alsoLeft lists further (e.g. trailing text) columns whose header is
+// left-aligned like their values.
+func drawOverviewTableHeader(pdf *gofpdf.Fpdf, ff string, y float64, heads []string, widths []float64, leftCols int, alsoLeft ...int) float64 {
 	const lineH = 3.6
 	sizes := make([]float64, len(heads))
 	maxLines := 1
@@ -209,6 +213,11 @@ func drawOverviewTableHeader(pdf *gofpdf.Fpdf, ff string, y float64, heads []str
 		align := "R"
 		if i < leftCols {
 			align = "L"
+		}
+		for _, l := range alsoLeft {
+			if i == l {
+				align = "L"
+			}
 		}
 		pdf.SetFont(ff, "B", sizes[i])
 		lines := wrapWords(pdf, h, w-2)
@@ -337,7 +346,7 @@ func diffColor(m int) rgb {
 	return gClrText
 }
 
-func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext) (bytes.Buffer, error) {
+func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool) (bytes.Buffer, error) {
 	lb, tr, ff, dateLayout := pc.lb, pc.tr, pc.ff, pc.dateLayout
 	pdf, y := startOverviewPDF(pc, fmt.Sprintf("%s — %s %d", lb.Title, lb.Norm, o.Year))
 
@@ -470,11 +479,133 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext) (bytes.Buffer, 
 		}
 	}
 
+	if withMonths {
+		for _, m := range o.Months {
+			drawNormMonthPage(pdf, pc, o, m)
+		}
+	}
+
 	var buf bytes.Buffer
 	if err := pdf.Output(&buf); err != nil {
 		return bytes.Buffer{}, err
 	}
 	return buf, nil
+}
+
+// hmOrBlank is fmtHM, but empty for zero, so a day table shows only what
+// was booked.
+func hmOrBlank(m int) string {
+	if m == 0 {
+		return ""
+	}
+	return fmtHM(m)
+}
+
+// drawNormMonthPage adds a page with one month of the Norm overview per
+// day (the month detail of the Norm tab) and the month total below it.
+func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, m normMonthRow) {
+	lb, tr, ff := pc.lb, pc.tr, pc.ff
+	const (
+		rowH   = 4.8
+		bottom = gPageH - 15.0
+	)
+	month := capitalize(tr.MonthsFull[m.Month-1])
+	pdf.AddPage()
+	pdf.SetXY(gMargin, gMargin)
+	pdf.SetFont(ff, "B", 12)
+	setTxt(pdf, gClrText)
+	pdf.CellFormat(gBodyW, 7, fmt.Sprintf("%s %d", month, o.Year), "", 1, "L", false, 0, "")
+	pdf.SetX(gMargin)
+	pdf.SetFont(ff, "", 8.5)
+	setTxt(pdf, gClrMuted)
+	caption := strings.NewReplacer("{month}", tr.MonthsFull[m.Month-1], "{year}", strconv.Itoa(o.Year)).Replace(lb.MonthCaption)
+	pdf.CellFormat(gBodyW, 5, caption, "", 1, "L", false, 0, "")
+
+	heads := []string{lb.Date, lb.NormTime, lb.Worked, lb.OfWhichTravel, lb.OfWhichDeclarable,
+		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.Diff, lb.Remark}
+	const colDate, colRemark = 34.0, 52.0
+	colW := (gBodyW - colDate - colRemark) / float64(len(heads)-2)
+	widths := make([]float64, len(heads))
+	for i := range widths {
+		widths[i] = colW
+	}
+	widths[0], widths[len(widths)-1] = colDate, colRemark
+	y := drawOverviewTableHeader(pdf, ff, pdf.GetY()+1, heads, widths, 1, len(heads)-1)
+
+	draw := func(cells []string, diff int, bold, shaded, muted bool) {
+		if y+rowH > bottom {
+			pdf.AddPage()
+			y = drawOverviewTableHeader(pdf, ff, gMargin, heads, widths, 1, len(heads)-1)
+		}
+		style := ""
+		if bold {
+			style = "B"
+		}
+		switch {
+		case bold:
+			setFill(pdf, gClrTotFill)
+		case shaded:
+			setFill(pdf, gClrAlt)
+		}
+		setDraw(pdf, rgb{220, 225, 235})
+		pdf.SetLineWidth(0.1)
+		pdf.SetXY(gMargin, y)
+		for i, v := range cells {
+			align := "R"
+			if i == 0 || i == len(cells)-1 {
+				align = "L"
+			}
+			clr := gClrText
+			if muted {
+				clr = gClrMuted
+			}
+			if i == 9 && v != "" {
+				clr = diffColor(diff)
+			}
+			setTxt(pdf, clr)
+			pdf.SetFont(ff, style, 7.5)
+			if i == len(cells)-1 {
+				v = truncStr(v, 40)
+			}
+			pdf.CellFormat(widths[i], rowH, v, "B", 0, align, bold || shaded, 0, "")
+		}
+		y += rowH
+	}
+
+	for _, d := range m.Days {
+		label := d.Date
+		if t, err := time.Parse("2006-01-02", d.Date); err == nil {
+			wd := []rune(tr.DaysFull[(int(t.Weekday())+6)%7])
+			if len(wd) > 2 {
+				wd = wd[:2]
+			}
+			label = t.Format(pc.dateLayout) + "  " + string(wd)
+		}
+		remark := ""
+		switch {
+		case d.Holiday:
+			remark = lb.Holiday
+			if name := o.HolidayNames[d.Date]; name != "" {
+				remark = name
+			}
+		case d.Weekend:
+			remark = lb.Weekend
+		}
+		diff := ""
+		if d.NormDay || d.BookedMinutes > 0 {
+			diff = fmtHMSigned(d.DiffMinutes)
+		}
+		km := ""
+		if d.Distance != 0 {
+			km = fmtDistance(d.Distance)
+		}
+		draw([]string{label, hmOrBlank(d.NormMinutes), hmOrBlank(d.WorkedMinutes), hmOrBlank(d.TravelMinutes),
+			hmOrBlank(d.TravelDeclarableMinutes), km, hmOrBlank(d.SickMinutes), hmOrBlank(d.VacationMinutes),
+			hmOrBlank(d.BookedMinutes), diff, remark}, d.DiffMinutes, false, d.Weekend || d.Holiday, d.Planned)
+	}
+	draw([]string{lb.Total, fmtHM(m.NormMinutes), fmtHM(m.WorkedMinutes), fmtHM(m.TravelMinutes),
+		fmtHM(m.TravelDeclarableMinutes), fmtDistance(m.Distance), fmtHM(m.SickMinutes), fmtHM(m.VacationMinutes),
+		fmtHM(m.BookedMinutes), fmtHMSigned(m.DiffMinutes), ""}, m.DiffMinutes, true, false, false)
 }
 
 // GetOverviewTravelPDF renders the Travel overview (GET /overview/travel) of

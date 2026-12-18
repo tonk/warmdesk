@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import en from '@/i18n/en.json'
@@ -84,5 +84,66 @@ describe('NormPanel', () => {
     expect(items[0].attributes('aria-describedby')).toBe(tip.attributes('id'))
     // no description: only the weekday
     expect(items[1].get('[role="tooltip"]').text()).toBe('Monday')
+  })
+
+  describe('month per day', () => {
+    // March 2026 with two days: a Saturday with work and a Monday norm day.
+    const days = [
+      { date: '2026-03-28', weekend: true, holiday: false, norm_day: false, planned: false, entries: 1,
+        norm_minutes: 0, worked_minutes: 60, travel_minutes: 0, travel_declarable_minutes: 0, distance: 0,
+        sick_minutes: 0, vacation_minutes: 0, booked_minutes: 60, diff_minutes: 60 },
+      { date: '2026-03-30', weekend: false, holiday: false, norm_day: true, planned: false, entries: 2,
+        norm_minutes: 480, worked_minutes: 585, travel_minutes: 105, travel_declarable_minutes: 30, distance: 52.5,
+        sick_minutes: 0, vacation_minutes: 0, booked_minutes: 585, diff_minutes: 105 },
+      { date: '2026-03-31', weekend: false, holiday: true, norm_day: false, planned: false, entries: 0,
+        norm_minutes: 0, worked_minutes: 0, travel_minutes: 0, travel_declarable_minutes: 0, distance: 0,
+        sick_minutes: 0, vacation_minutes: 0, booked_minutes: 0, diff_minutes: 0 },
+    ]
+    const withDays = {
+      ...fixture,
+      holiday_names: { ...fixture.holiday_names, '2026-03-31': 'Testdag' },
+      months: fixture.months.map((m) => ({ ...m, days: m.month === 3 ? days : [] })),
+    }
+    const mountDays = () => mount(NormPanel, { props: { data: withDays }, global: { plugins: [i18n] }, attachTo: document.body })
+
+    it('makes each month a button that opens its days', async () => {
+      const w = mountDays()
+      const btn = w.findAll('.ov-month-link')[2]
+      expect(btn.text()).toBe('March')
+      expect(btn.attributes('aria-label')).toBe('Show March per day')
+      await btn.trigger('click')
+
+      expect(w.get('.ov-month-title').text()).toBe('March 2026')
+      expect(document.activeElement).toBe(w.get('.ov-month-title').element)
+      const rows = w.findAll('.ov-month tbody tr')
+      expect(rows).toHaveLength(3)
+      expect(rows[0].text()).toContain('Weekend')
+      expect(rows[0].findAll('td')[8].text()).toBe('+1:00')
+      const mon = rows[1].findAll('td')
+      expect(mon[0].text()).toBe('8:00')
+      expect(mon[2].text()).toBe('1:45')
+      expect(mon[8].text()).toBe('+1:45')
+      expect(mon[8].classes()).toContain('diff-pos')
+      // a holiday without bookings: its name, no difference
+      expect(rows[2].text()).toContain('Testdag')
+      expect(rows[2].findAll('td')[8].text()).toBe('')
+      w.unmount()
+    })
+
+    it('steps between months and returns to the year with focus on the month', async () => {
+      const w = mountDays()
+      await w.findAll('.ov-month-link')[2].trigger('click')
+      await w.get('[aria-label="Next month"]').trigger('click')
+      expect(w.get('.ov-month-title').text()).toBe('April 2026')
+      await w.findAll('.ov-month-nav button')[0].trigger('click')
+      await flushPromises()
+      expect(w.find('.ov-month').exists()).toBe(false)
+      expect(document.activeElement).toBe(w.findAll('.ov-month-link')[3].element)
+      w.unmount()
+    })
+
+    it('keeps months as plain text when the server sends no days', () => {
+      expect(mountIt().find('.ov-month-link').exists()).toBe(false)
+    })
   })
 })

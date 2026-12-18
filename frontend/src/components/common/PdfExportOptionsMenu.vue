@@ -21,6 +21,8 @@
         <input v-model="pdfShowPageNumbers" type="checkbox" />
         {{ $t('timeTracking.pdf_show_page_numbers') }}
       </label>
+      <!-- Options of one particular export (e.g. the Norm PDF's content). -->
+      <div v-if="$slots.default" class="pdf-opts-extra"><slot /></div>
     </div>
   </div>
 </template>
@@ -81,4 +83,5 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocPointer))
 .pdf-opts-label { font-size: 0.85rem; }
 .pdf-opts-select { min-width: 0; }
 .pdf-opts-check { grid-column: 1 / -1; display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; }
+.pdf-opts-extra { grid-column: 1 / -1; border-top: 1px solid var(--color-border); padding-top: 0.5rem; }
 </style>

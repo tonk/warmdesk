@@ -61,6 +61,11 @@ type overviewPDFLabels struct {
 	OdometerPrivate    string // timeOverview.odometer_private
 	OdometerNegative   string // timeOverview.odometer_negative
 	OdometerNegativeMi string // timeOverview.odometer_negative_mi
+	Date               string // timeOverview.date
+	Weekend            string // timeOverview.weekend
+	Holiday            string // timeOverview.holiday
+	Remark             string // timeOverview.remark
+	MonthCaption       string // timeOverview.month_caption — "{month}", "{year}"
 }
 
 var overviewPDFTranslations = map[string]overviewPDFLabels{
@@ -120,6 +125,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Private ({unit})",
 		OdometerNegative:   "The business kilometres exceed the odometer difference — check the readings.",
 		OdometerNegativeMi: "The business miles exceed the odometer difference — check the readings.",
+		Date:               "Date",
+		Weekend:            "Weekend",
+		Holiday:            "Public holiday",
+		Remark:             "Remark",
+		MonthCaption:       "Hours booked against the norm per day in {month} {year}",
 	},
 	"nl": {
 		Title:              "Overzicht",
@@ -177,6 +187,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privé ({unit})",
 		OdometerNegative:   "De zakelijke kilometers zijn meer dan het verschil in kilometerstand — controleer de standen.",
 		OdometerNegativeMi: "De zakelijke mijlen zijn meer dan het verschil in tellerstand — controleer de standen.",
+		Date:               "Datum",
+		Weekend:            "Weekend",
+		Holiday:            "Feestdag",
+		Remark:             "Opmerking",
+		MonthCaption:       "Geboekte uren ten opzichte van de norm per dag in {month} {year}",
 	},
 	"de": {
 		Title:              "Übersicht",
@@ -234,6 +249,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privat ({unit})",
 		OdometerNegative:   "Die dienstlichen Kilometer übersteigen die Differenz der Kilometerstände — Stände prüfen.",
 		OdometerNegativeMi: "Die dienstlichen Meilen übersteigen die Differenz der Zählerstände — Stände prüfen.",
+		Date:               "Datum",
+		Weekend:            "Wochenende",
+		Holiday:            "Feiertag",
+		Remark:             "Bemerkung",
+		MonthCaption:       "Gebuchte Stunden gegenüber der Norm pro Tag im {month} {year}",
 	},
 	"fr": {
 		Title:              "Aperçu",
@@ -291,6 +311,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privé ({unit})",
 		OdometerNegative:   "Les kilomètres professionnels dépassent la différence des relevés — vérifiez-les.",
 		OdometerNegativeMi: "Les miles professionnels dépassent la différence des relevés — vérifiez-les.",
+		Date:               "Date",
+		Weekend:            "Week-end",
+		Holiday:            "Jour férié",
+		Remark:             "Remarque",
+		MonthCaption:       "Heures saisies par rapport à la norme par jour en {month} {year}",
 	},
 	"es": {
 		Title:              "Resumen",
@@ -348,6 +373,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privado ({unit})",
 		OdometerNegative:   "Los kilómetros profesionales superan la diferencia de lecturas: revisa las lecturas.",
 		OdometerNegativeMi: "Las millas profesionales superan la diferencia de lecturas: revisa las lecturas.",
+		Date:               "Fecha",
+		Weekend:            "Fin de semana",
+		Holiday:            "Día festivo",
+		Remark:             "Observación",
+		MonthCaption:       "Horas registradas frente a la norma por día en {month} de {year}",
 	},
 	"da": {
 		Title:              "Oversigt",
@@ -405,6 +435,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privat ({unit})",
 		OdometerNegative:   "Erhvervskilometerne overstiger forskellen i kilometerstand — kontrollér standene.",
 		OdometerNegativeMi: "Erhvervsmiles overstiger forskellen i tællerstand — kontrollér standene.",
+		Date:               "Dato",
+		Weekend:            "Weekend",
+		Holiday:            "Helligdag",
+		Remark:             "Bemærkning",
+		MonthCaption:       "Registrerede timer i forhold til normen pr. dag i {month} {year}",
 	},
 	"sv": {
 		Title:              "Översikt",
@@ -462,6 +497,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privat ({unit})",
 		OdometerNegative:   "Tjänstekilometrarna överstiger skillnaden i mätarställning — kontrollera ställningarna.",
 		OdometerNegativeMi: "De engelska milen i tjänst överstiger skillnaden i mätarställning — kontrollera ställningarna.",
+		Date:               "Datum",
+		Weekend:            "Helg",
+		Holiday:            "Helgdag",
+		Remark:             "Anmärkning",
+		MonthCaption:       "Bokförda timmar mot normen per dag i {month} {year}",
 	},
 	"nb": {
 		Title:              "Oversikt",
@@ -519,6 +559,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privat ({unit})",
 		OdometerNegative:   "Jobbkilometerne overstiger differansen i kilometerstand — kontroller standene.",
 		OdometerNegativeMi: "De engelske milene i jobb overstiger differansen i målerstand — kontroller standene.",
+		Date:               "Dato",
+		Weekend:            "Helg",
+		Holiday:            "Helligdag",
+		Remark:             "Merknad",
+		MonthCaption:       "Registrerte timer mot normen per dag i {month} {year}",
 	},
 	"fi": {
 		Title:              "Yhteenveto",
@@ -576,6 +621,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Yksityinen ({unit})",
 		OdometerNegative:   "Työkilometrit ylittävät lukemien erotuksen — tarkista lukemat.",
 		OdometerNegativeMi: "Työmailit ylittävät lukemien erotuksen — tarkista lukemat.",
+		Date:               "Päivämäärä",
+		Weekend:            "Viikonloppu",
+		Holiday:            "Pyhäpäivä",
+		Remark:             "Huomautus",
+		MonthCaption:       "Kirjatut tunnit normia vastaan päivittäin: {month} {year}",
 	},
 	"is": {
 		Title:              "Yfirlit",
@@ -633,6 +683,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Einka ({unit})",
 		OdometerNegative:   "Vinnukílómetrar eru fleiri en munur á kílómetrastöðu — athugaðu stöðuna.",
 		OdometerNegativeMi: "Vinnumílur eru fleiri en munur á mælastöðu — athugaðu stöðuna.",
+		Date:               "Dagsetning",
+		Weekend:            "Helgi",
+		Holiday:            "Frídagur",
+		Remark:             "Athugasemd",
+		MonthCaption:       "Skráðar stundir miðað við viðmið á dag í {month} {year}",
 	},
 	"pt": {
 		Title:              "Resumo",
@@ -690,6 +745,11 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privado ({unit})",
 		OdometerNegative:   "Os quilómetros profissionais excedem a diferença das leituras — verifique as leituras.",
 		OdometerNegativeMi: "As milhas profissionais excedem a diferença das leituras — verifique as leituras.",
+		Date:               "Data",
+		Weekend:            "Fim de semana",
+		Holiday:            "Feriado",
+		Remark:             "Observação",
+		MonthCaption:       "Horas registadas face à norma por dia em {month} de {year}",
 	},
 	"it": {
 		Title:              "Riepilogo",
@@ -747,5 +807,10 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		OdometerPrivate:    "Privati ({unit})",
 		OdometerNegative:   "I chilometri professionali superano la differenza delle letture — controlla le letture.",
 		OdometerNegativeMi: "Le miglia professionali superano la differenza delle letture — controlla le letture.",
+		Date:               "Data",
+		Weekend:            "Fine settimana",
+		Holiday:            "Giorno festivo",
+		Remark:             "Nota",
+		MonthCaption:       "Ore registrate rispetto alla norma per giorno a {month} {year}",
 	},
 }
