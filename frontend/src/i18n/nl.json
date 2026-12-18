@@ -3229,6 +3229,8 @@
     "booked": "Geboekt",
     "net_booked": "Zuivere boeking",
     "net_booked_note": "Zuivere boeking = geboekte uren min de niet-declarabele reistijd (de eigen tijd van reisprojecten).",
+    "net_diff": "Zuiver verschil",
+    "net_diff_note": "Zuiver verschil = zuivere boeking min de norm.",
     "diff": "Verschil",
     "booked_days": "Geboekte dagen",
     "unbooked_norm_days": "Niet-geboekte normdagen",

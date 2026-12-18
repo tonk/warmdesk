@@ -3229,6 +3229,8 @@
     "booked": "Registreret",
     "net_booked": "Netto registreret",
     "net_booked_note": "Netto registreret = registrerede timer minus den ikke-fakturerbare rejsetid (egen tid på rejseprojekter).",
+    "net_diff": "Netto difference",
+    "net_diff_note": "Netto difference = netto registreret minus normen.",
     "diff": "Forskel",
     "booked_days": "Registrerede dage",
     "unbooked_norm_days": "Uregistrerede normdage",

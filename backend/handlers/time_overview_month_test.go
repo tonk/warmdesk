@@ -60,6 +60,7 @@ func TestOverviewNormMonthDays(t *testing.T) {
 			net += d.NetBookedMinutes
 		}
 		require.Equal(t, m.NetBookedMinutes, net)
+		require.Equal(t, m.NetBookedMinutes-m.NormMinutes, m.NetDiffMinutes)
 		require.Equal(t, m.Distance, km)
 	}
 	require.Equal(t, 365, days)
@@ -81,6 +82,9 @@ func TestOverviewNormMonthDays(t *testing.T) {
 	require.Equal(t, 60, sat.NetBookedMinutes)
 	require.Equal(t, 510, o.Months[2].NetBookedMinutes-o.Months[2].Days[27].NetBookedMinutes)
 	require.Equal(t, o.Total.BookedMinutes-(o.Total.TravelMinutes-o.Total.TravelDeclarableMinutes), o.Total.NetBookedMinutes)
+	require.Equal(t, 510-480, mon.NetDiffMinutes, "net booked minus the norm")
+	require.Equal(t, 60, sat.NetDiffMinutes, "no norm on a Saturday")
+	require.Equal(t, o.Total.NetBookedMinutes-o.Total.NormMinutes, o.Total.NetDiffMinutes)
 
 	kd := o.Months[3].Days[26] // 2026-04-27
 	require.True(t, kd.Holiday)
@@ -155,6 +159,19 @@ func TestOverviewTravelMonthDays(t *testing.T) {
 	require.Equal(t, 190.0, d.Distance)
 	require.Equal(t, []travelDayRoute{{"Python - Plaats", "out"}, {"Python - Plaats", "back"}}, d.Routes)
 	require.Empty(t, o.Months[0].PerDay)
+
+	// Booked time, net booked and net difference come from the Norm overview:
+	// all booked time, not only travel.
+	var n NormOverview
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewNorm, "?year=2026", &n))
+	require.Equal(t, n.Total.NetBookedMinutes, o.Net.NetBookedMinutes)
+	require.Equal(t, n.Total.NetDiffMinutes, o.Net.NetDiffMinutes)
+	require.Equal(t, n.Months[2].NetDiffMinutes, o.Months[2].NetDiffMinutes)
+	// 30 March: 480 teaching + 195 travel - (75+75) own time = 525, norm 480
+	require.Equal(t, 675, d.BookedMinutes)
+	require.Equal(t, 525, d.NetBookedMinutes)
+	require.Equal(t, 45, d.NetDiffMinutes)
+	require.Equal(t, 480, d.NormMinutes)
 }
 
 // The Travel PDF gets a page per month with travel or kilometres with

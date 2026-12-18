@@ -50,7 +50,7 @@ describe('NormPanel', () => {
   it('uses the API unique day total, not a sum of rows', () => {
     const w = mountIt()
     const cells = w.get('tfoot').findAll('td')
-    expect(cells[11].text()).toBe('198')
+    expect(cells[12].text()).toBe('198')
     expect(w.text()).toContain('198')
   })
 
@@ -80,6 +80,16 @@ describe('NormPanel', () => {
     const card = w.findAll('.ov-card').find((c) => c.get('dt').text() === 'Net booked')
     expect(card.get('dd').text()).toBe('1891:00') // 113760 - 300
     expect(w.text()).toContain('Net booked = booked hours minus the non-declarable travel time')
+  })
+
+  it('shows the net difference (net booked minus the norm) as a column and a card', () => {
+    const w = mountIt()
+    // January: 9690 booked - 300 own travel = 9390 net, norm 9600 -> -3:30
+    const cell = w.get('tbody tr').findAll('td')[11]
+    expect(cell.text()).toBe('-3:30')
+    expect(cell.classes()).toContain('diff-neg')
+    const card = w.findAll('.ov-card').find((c) => c.get('dt').text() === 'Net difference')
+    expect(card.get('dd').text()).toBe('-29:00') // 113460 net - 115200 norm
   })
 
   it('uses the server value for net booked when it is sent', () => {

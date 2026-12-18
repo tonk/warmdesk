@@ -3229,6 +3229,8 @@
     "booked": "Saisi",
     "net_booked": "Saisi net",
     "net_booked_note": "Saisi net = heures saisies moins le temps de trajet non facturable (temps propre des projets de trajet).",
+    "net_diff": "Écart net",
+    "net_diff_note": "Écart net = saisi net moins la norme.",
     "diff": "Écart",
     "booked_days": "Jours saisis",
     "unbooked_norm_days": "Jours de norme non saisis",

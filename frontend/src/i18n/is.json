@@ -3229,6 +3229,8 @@
     "booked": "Skráð",
     "net_booked": "Hreint skráð",
     "net_booked_note": "Hreint skráð = skráðar stundir að frádregnum ferðatíma sem ekki er reikningsfærður (eigin tími ferðaverkefna).",
+    "net_diff": "Hreinn mismunur",
+    "net_diff_note": "Hreinn mismunur = hreint skráð að frádregnu viðmiði.",
     "diff": "Mismunur",
     "booked_days": "Skráðir dagar",
     "unbooked_norm_days": "Óskráðir viðmiðsdagar",

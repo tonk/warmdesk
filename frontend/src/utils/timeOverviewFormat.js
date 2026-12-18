@@ -87,3 +87,10 @@ export function netBooked(row) {
   if (row.net_booked_minutes != null) return row.net_booked_minutes
   return (row.booked_minutes || 0) - ((row.travel_minutes || 0) - (row.travel_declarable_minutes || 0))
 }
+
+/** Net difference of a Norm overview row: net booked minus the norm. */
+export function netDiff(row) {
+  if (!row) return 0
+  if (row.net_diff_minutes != null) return row.net_diff_minutes
+  return netBooked(row) - (row.norm_minutes || 0)
+}

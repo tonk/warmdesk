@@ -63,6 +63,35 @@ describe('TravelPanel month per day', () => {
     w.unmount()
   })
 
+  it('shows booked, net booked and net difference from a newer server', async () => {
+    const net = (n, b, nb) => ({ norm_minutes: n, booked_minutes: b, net_booked_minutes: nb, net_diff_minutes: nb - n })
+    const d = data()
+    d.net = net(115200, 113000, 112000)
+    d.months = d.months.map((m) => ({ ...m, ...net(9600, 9000, 8500) }))
+    d.months[2].per_day = march.map((x, i) => ({ ...x, ...net(480, 600, i ? 525 : 480) }))
+    const w = mountIt(d)
+    const card = w.findAll('.ov-card').find((c) => c.get('dt').text() === 'Net difference')
+    expect(card.get('dd').text()).toBe('-53:20')
+    expect(card.get('dd').classes()).toContain('diff-neg')
+    const month = w.findAll('.ov-month-link')[0].element.closest('tr')
+    expect(month.textContent).toContain('141:40') // 8500 min net booked
+    expect(month.textContent).toContain('-18:20')
+
+    await w.findAll('.ov-month-link')[2].trigger('click')
+    const rows = w.findAll('.ov-month tbody tr')
+    expect(rows[1].findAll('td').at(-1).text()).toBe('+0:45')
+    // totals add up the days shown
+    expect(w.get('.ov-month tfoot').findAll('td').at(-2).text()).toBe('16:45')
+    expect(w.get('.ov-month tfoot').findAll('td').at(-1).text()).toBe('+0:45')
+    w.unmount()
+  })
+
+  it('leaves the net columns out for an older server', () => {
+    const w = mountIt(data())
+    expect(w.text()).not.toContain('Net difference')
+    w.unmount()
+  })
+
   it('keeps months as plain text when the server sends no days', () => {
     const w = mountIt(data(false))
     expect(w.find('.ov-month-link').exists()).toBe(false)

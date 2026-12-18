@@ -3229,6 +3229,8 @@
     "booked": "Kirjattu",
     "net_booked": "Nettokirjaus",
     "net_booked_note": "Nettokirjaus = kirjatut tunnit miinus laskuttamaton matka-aika (matkaprojektien oma aika).",
+    "net_diff": "Nettoero",
+    "net_diff_note": "Nettoero = nettokirjaus miinus normi.",
     "diff": "Erotus",
     "booked_days": "Kirjatut päivät",
     "unbooked_norm_days": "Kirjaamattomat normipäivät",

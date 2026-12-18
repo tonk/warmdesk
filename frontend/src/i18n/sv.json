@@ -3229,6 +3229,8 @@
     "booked": "Bokfört",
     "net_booked": "Netto bokfört",
     "net_booked_note": "Netto bokfört = bokförda timmar minus den icke debiterbara restiden (egen tid i reseprojekt).",
+    "net_diff": "Netto differens",
+    "net_diff_note": "Netto differens = netto bokfört minus normen.",
     "diff": "Skillnad",
     "booked_days": "Bokförda dagar",
     "unbooked_norm_days": "Obokförda normdagar",

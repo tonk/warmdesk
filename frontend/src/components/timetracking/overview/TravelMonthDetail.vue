@@ -18,6 +18,10 @@
             <th scope="col">{{ $t('timeOverview.own_time') }}</th>
             <th scope="col">{{ $t('timeOverview.declarable') }}</th>
             <th scope="col">{{ $t('timeOverview.distance_km', { unit }) }}</th>
+            <template v-if="withNet">
+              <th scope="col">{{ $t('timeOverview.net_booked') }}</th>
+              <th scope="col">{{ $t('timeOverview.net_diff') }}</th>
+            </template>
           </tr>
         </thead>
         <tbody>
@@ -32,9 +36,13 @@
             <td>{{ hm(d.own_minutes) }}</td>
             <td>{{ hm(d.declarable_minutes) }}</td>
             <td>{{ d.distance ? fmtKm(d.distance) : '' }}</td>
+            <template v-if="withNet">
+              <td>{{ hm(d.net_booked_minutes) }}</td>
+              <td :class="diffClass(d.net_diff_minutes)">{{ fmtSignedHM(d.net_diff_minutes) }}</td>
+            </template>
           </tr>
           <tr v-if="!month.per_day.length">
-            <td colspan="8" class="ov-left ov-muted">{{ $t('timeOverview.no_travel_month', { month: monthName(locale, month.month) }) }}</td>
+            <td :colspan="withNet ? 10 : 8" class="ov-left ov-muted">{{ $t('timeOverview.no_travel_month', { month: monthName(locale, month.month) }) }}</td>
           </tr>
         </tbody>
         <tfoot>
@@ -47,6 +55,10 @@
             <td>{{ fmtHM(month.own_minutes) }}</td>
             <td>{{ fmtHM(month.declarable_minutes) }}</td>
             <td>{{ fmtKm(month.distance) }}</td>
+            <template v-if="withNet">
+              <td>{{ fmtHM(shown.net) }}</td>
+              <td :class="diffClass(shown.diff)">{{ fmtSignedHM(shown.diff) }}</td>
+            </template>
           </tr>
         </tfoot>
       </table>
@@ -55,18 +67,21 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDateFormat } from '@/composables/useDateFormat'
-import { fmtHM, fmtKm, monthName, weekdayName } from '@/utils/timeOverviewFormat'
+import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, weekdayName } from '@/utils/timeOverviewFormat'
 import OverviewMonthNav from './OverviewMonthNav.vue'
 import './overview.css'
 
 // One month of the Travel overview: the days with travel or kilometres
 // (the API's months[].per_day).
-defineProps({
+const props = defineProps({
   month: { type: Object, required: true },
   year: { type: Number, required: true },
   unit: { type: String, default: 'km' },
+  // Show the net booked time and net difference (servers from v0.63.0).
+  withNet: { type: Boolean, default: false },
 })
 defineEmits(['back', 'select'])
 
@@ -75,6 +90,12 @@ const { formatDate } = useDateFormat()
 const headingId = `ov-tmonth-h-${Math.random().toString(36).slice(2, 8)}`
 
 const hm = (m) => (m ? fmtHM(m) : '')
+
+// The net totals add up the days shown (the travel days), not the whole
+// month: the month is in the month table.
+const shown = computed(() => (props.month.per_day || []).reduce(
+  (a, d) => ({ net: a.net + (d.net_booked_minutes || 0), diff: a.diff + (d.net_diff_minutes || 0) }),
+  { net: 0, diff: 0 }))
 const dirLabel = { out: 'timeOverview.dir_out', back: 'timeOverview.dir_back' }
 
 // Each route once, with its directions: "Route (Outbound, Return)"; a

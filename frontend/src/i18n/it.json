@@ -3229,6 +3229,8 @@
     "booked": "Registrato",
     "net_booked": "Registrato netto",
     "net_booked_note": "Registrato netto = ore registrate meno il tempo di viaggio non fatturabile (tempo proprio dei progetti di viaggio).",
+    "net_diff": "Differenza netta",
+    "net_diff_note": "Differenza netta = registrato netto meno la norma.",
     "diff": "Differenza",
     "booked_days": "Giorni registrati",
     "unbooked_norm_days": "Giorni di norma non registrati",

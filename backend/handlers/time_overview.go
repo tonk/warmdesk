@@ -291,8 +291,10 @@ type normMonthRow struct {
 	BookedMinutes           int     `json:"booked_minutes"`
 	// NetBookedMinutes is booked minus the non-declarable travel time (the
 	// travel projects' own time): travel_minutes - travel_declarable_minutes.
-	NetBookedMinutes     int `json:"net_booked_minutes"`
-	DiffMinutes          int `json:"diff_minutes"`
+	NetBookedMinutes int `json:"net_booked_minutes"`
+	DiffMinutes      int `json:"diff_minutes"`
+	// NetDiffMinutes is net booked minus the norm.
+	NetDiffMinutes       int `json:"net_diff_minutes"`
 	BookedDays           int `json:"booked_days"`
 	UnbookedNormDays     int `json:"unbooked_norm_days"`
 	PastUnbookedNormDays int `json:"past_unbooked_norm_days"`
@@ -320,6 +322,7 @@ type normDayRow struct {
 	BookedMinutes           int     `json:"booked_minutes"`
 	NetBookedMinutes        int     `json:"net_booked_minutes"` // see normMonthRow
 	DiffMinutes             int     `json:"diff_minutes"`
+	NetDiffMinutes          int     `json:"net_diff_minutes"` // net booked minus the norm
 }
 
 // NormOverview is the shape returned by GetOverviewNorm.
@@ -452,9 +455,11 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 			d := &rows[i].Days[j]
 			d.DiffMinutes = d.BookedMinutes - d.NormMinutes
 			d.NetBookedMinutes = netBooked(d.BookedMinutes, d.TravelMinutes, d.TravelDeclarableMinutes)
+			d.NetDiffMinutes = d.NetBookedMinutes - d.NormMinutes
 		}
 		rows[i].DiffMinutes = rows[i].BookedMinutes - rows[i].NormMinutes
 		rows[i].NetBookedMinutes = netBooked(rows[i].BookedMinutes, rows[i].TravelMinutes, rows[i].TravelDeclarableMinutes)
+		rows[i].NetDiffMinutes = rows[i].NetBookedMinutes - rows[i].NormMinutes
 		t := &out.Total
 		t.NormDays += rows[i].NormDays
 		t.NormMinutes += rows[i].NormMinutes
@@ -471,6 +476,7 @@ func buildNormOverview(sc *overviewScope) NormOverview {
 		t.PastUnbookedNormDays += rows[i].PastUnbookedNormDays
 	}
 	out.Total.DiffMinutes = out.Total.BookedMinutes - out.Total.NormMinutes
+	out.Total.NetDiffMinutes = out.Total.NetBookedMinutes - out.Total.NormMinutes
 	out.Months = rows
 	out.NormToDateMinutes = normToDate
 	out.DiffToDateMinutes = out.BookedToDateMinute - normToDate
@@ -533,6 +539,7 @@ func (a *travelAcc) addKm(e models.TimeEntry) {
 type travelMonthRow struct {
 	Month int `json:"month"`
 	travelAcc
+	travelNet
 	// PerDay lists the days of the month with travel or kilometres, in date
 	// order; always present (empty for a month without any), so a client
 	// can tell a server that sends them from one that does not. (Days is
@@ -545,6 +552,7 @@ type travelMonthRow struct {
 type travelDayRow struct {
 	Date string `json:"date"`
 	travelAcc
+	travelNet
 	Customers []string         `json:"customers"`
 	Routes    []travelDayRoute `json:"routes"`
 }
@@ -566,9 +574,26 @@ type travelRouteRow struct {
 	travelAcc
 }
 
+// travelNet carries the booked time of the Norm overview for the same month,
+// day or year: all booked time (not only travel), net of the non-declarable
+// travel time, and both against the norm.
+type travelNet struct {
+	NormMinutes      int `json:"norm_minutes"`
+	BookedMinutes    int `json:"booked_minutes"`
+	NetBookedMinutes int `json:"net_booked_minutes"`
+	NetDiffMinutes   int `json:"net_diff_minutes"`
+}
+
+func travelNetOf(norm, booked, netBooked, netDiff int) travelNet {
+	return travelNet{NormMinutes: norm, BookedMinutes: booked, NetBookedMinutes: netBooked, NetDiffMinutes: netDiff}
+}
+
 // TravelOverview is the shape returned by GetOverviewTravel.
 type TravelOverview struct {
-	Year               int                 `json:"year"`
+	Year int `json:"year"`
+	// Net is the year's booked and net booked time and net difference, from
+	// the Norm overview (the travel tables only count travel).
+	Net                travelNet           `json:"net"`
 	Months             []travelMonthRow    `json:"months"`
 	Total              travelAcc           `json:"total"`
 	Out                travelAcc           `json:"out"`
@@ -685,6 +710,25 @@ func buildTravelOverview(sc *overviewScope) TravelOverview {
 	}
 	for i := range months {
 		sort.Slice(months[i].PerDay, func(a, b int) bool { return months[i].PerDay[a].Date < months[i].PerDay[b].Date })
+	}
+	// Booked time comes from the Norm overview, so both overviews agree.
+	norm := buildNormOverview(sc)
+	t := norm.Total
+	out.Net = travelNetOf(t.NormMinutes, t.BookedMinutes, t.NetBookedMinutes, t.NetDiffMinutes)
+	for i := range months {
+		if i >= len(norm.Months) {
+			break
+		}
+		nm := norm.Months[i]
+		months[i].travelNet = travelNetOf(nm.NormMinutes, nm.BookedMinutes, nm.NetBookedMinutes, nm.NetDiffMinutes)
+		byDate := map[string]normDayRow{}
+		for _, d := range nm.Days {
+			byDate[d.Date] = d
+		}
+		for j := range months[i].PerDay {
+			d := byDate[months[i].PerDay[j].Date]
+			months[i].PerDay[j].travelNet = travelNetOf(d.NormMinutes, d.BookedMinutes, d.NetBookedMinutes, d.NetDiffMinutes)
+		}
 	}
 	out.Months = months
 	out.TotalDays = out.Total.Days

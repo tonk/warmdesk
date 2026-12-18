@@ -346,6 +346,17 @@ func diffColor(m int) rgb {
 	return gClrText
 }
 
+// signedColor colours a signed "+h:mm" / "-h:mm" cell like diffColor.
+func signedColor(v string) rgb {
+	switch {
+	case strings.HasPrefix(v, "+") && v != "+0:00":
+		return nClrPos
+	case strings.HasPrefix(v, "-") && v != "-0:00":
+		return nClrNeg
+	}
+	return gClrText
+}
+
 func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool) (bytes.Buffer, error) {
 	lb, tr, ff, dateLayout := pc.lb, pc.tr, pc.ff, pc.dateLayout
 	pdf, y := startOverviewPDF(pc, fmt.Sprintf("%s — %s %d", lb.Title, lb.Norm, o.Year))
@@ -356,6 +367,7 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 		{lb.Booked, fmtHM(o.Total.BookedMinutes), gClrText},
 		{lb.NetBooked, fmtHM(o.Total.NetBookedMinutes), gClrText},
 		{lb.Diff, fmtHMSigned(o.Total.DiffMinutes), diffColor(o.Total.DiffMinutes)},
+		{lb.NetDiff, fmtHMSigned(o.Total.NetDiffMinutes), diffColor(o.Total.NetDiffMinutes)},
 		{lb.NormToDate, fmtHM(o.NormToDateMinutes), gClrText},
 		{lb.BookedToDate, fmtHM(o.BookedToDateMinute), gClrText},
 		{lb.DiffToDate, fmtHMSigned(o.DiffToDateMinutes), diffColor(o.DiffToDateMinutes)},
@@ -379,12 +391,12 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 	setTxt(pdf, gClrMuted)
 	pdf.CellFormat(gBodyW, 5, basis, "", 1, "L", false, 0, "")
 	pdf.SetX(gMargin)
-	pdf.CellFormat(gBodyW, 5, lb.NetBookedNote, "", 1, "L", false, 0, "")
+	pdf.CellFormat(gBodyW, 5, lb.NetBookedNote+" "+lb.NetDiffNote, "", 1, "L", false, 0, "")
 	y = pdf.GetY() + 2
 
 	// ── Month table ──────────────────────────────────────────────────────────
 	heads := []string{lb.Month, lb.NormDays, lb.NormTime, lb.Worked, lb.OfWhichTravel, lb.OfWhichDeclarable,
-		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.NetBooked, lb.Diff, lb.BookedDays, lb.UnbookedNormDays}
+		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.NetBooked, lb.Diff, lb.NetDiff, lb.BookedDays, lb.UnbookedNormDays}
 	const colMonth = 31.0
 	colW := (gBodyW - colMonth) / float64(len(heads)-1)
 	widths := make([]float64, len(heads))
@@ -413,7 +425,7 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 		cells := []string{label, strconv.Itoa(r.NormDays), fmtHM(r.NormMinutes), fmtHM(r.WorkedMinutes),
 			fmtHM(r.TravelMinutes), fmtHM(r.TravelDeclarableMinutes), fmtDistance(r.Distance),
 			fmtHM(r.SickMinutes), fmtHM(r.VacationMinutes), fmtHM(r.BookedMinutes), fmtHM(r.NetBookedMinutes),
-			fmtHMSigned(r.DiffMinutes), strconv.Itoa(days), strconv.Itoa(r.UnbookedNormDays)}
+			fmtHMSigned(r.DiffMinutes), fmtHMSigned(r.NetDiffMinutes), strconv.Itoa(days), strconv.Itoa(r.UnbookedNormDays)}
 		pdf.SetXY(gMargin, y)
 		for i, v := range cells {
 			align := "R"
@@ -423,6 +435,9 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext, withMonths bool
 			setTxt(pdf, gClrText)
 			if i == 11 {
 				setTxt(pdf, diffColor(r.DiffMinutes))
+			}
+			if i == 12 {
+				setTxt(pdf, diffColor(r.NetDiffMinutes))
 			}
 			pdf.SetFont(ff, style, 8)
 			pdf.CellFormat(width(i), rowH, v, "B", 0, align, fill, 0, "")
@@ -525,7 +540,7 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 	pdf.CellFormat(gBodyW, 5, caption, "", 1, "L", false, 0, "")
 
 	heads := []string{lb.Date, lb.NormTime, lb.Worked, lb.OfWhichTravel, lb.OfWhichDeclarable,
-		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.NetBooked, lb.Diff, lb.Remark}
+		lb.Kilometres, lb.Sick, lb.Vacation, lb.Booked, lb.NetBooked, lb.Diff, lb.NetDiff, lb.Remark}
 	const colDate, colRemark = 34.0, 52.0
 	colW := (gBodyW - colDate - colRemark) / float64(len(heads)-2)
 	widths := make([]float64, len(heads))
@@ -565,6 +580,9 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 			if i == 10 && v != "" {
 				clr = diffColor(diff)
 			}
+			if i == 11 && v != "" {
+				clr = signedColor(v)
+			}
 			setTxt(pdf, clr)
 			pdf.SetFont(ff, style, 7.5)
 			if i == len(cells)-1 {
@@ -594,9 +612,10 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 		case d.Weekend:
 			remark = lb.Weekend
 		}
-		diff := ""
+		diff, netDiff := "", ""
 		if d.NormDay || d.BookedMinutes > 0 {
 			diff = fmtHMSigned(d.DiffMinutes)
+			netDiff = fmtHMSigned(d.NetDiffMinutes)
 		}
 		km := ""
 		if d.Distance != 0 {
@@ -604,11 +623,11 @@ func drawNormMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, o NormOverview, 
 		}
 		draw([]string{label, hmOrBlank(d.NormMinutes), hmOrBlank(d.WorkedMinutes), hmOrBlank(d.TravelMinutes),
 			hmOrBlank(d.TravelDeclarableMinutes), km, hmOrBlank(d.SickMinutes), hmOrBlank(d.VacationMinutes),
-			hmOrBlank(d.BookedMinutes), hmOrBlank(d.NetBookedMinutes), diff, remark}, d.DiffMinutes, false, d.Weekend || d.Holiday, d.Planned)
+			hmOrBlank(d.BookedMinutes), hmOrBlank(d.NetBookedMinutes), diff, netDiff, remark}, d.DiffMinutes, false, d.Weekend || d.Holiday, d.Planned)
 	}
 	draw([]string{lb.Total, fmtHM(m.NormMinutes), fmtHM(m.WorkedMinutes), fmtHM(m.TravelMinutes),
 		fmtHM(m.TravelDeclarableMinutes), fmtDistance(m.Distance), fmtHM(m.SickMinutes), fmtHM(m.VacationMinutes),
-		fmtHM(m.BookedMinutes), fmtHM(m.NetBookedMinutes), fmtHMSigned(m.DiffMinutes), ""}, m.DiffMinutes, true, false, false)
+		fmtHM(m.BookedMinutes), fmtHM(m.NetBookedMinutes), fmtHMSigned(m.DiffMinutes), fmtHMSigned(m.NetDiffMinutes), ""}, m.DiffMinutes, true, false, false)
 }
 
 // GetOverviewTravelPDF renders the Travel overview (GET /overview/travel) of
@@ -626,9 +645,7 @@ func GetOverviewTravelPDF(c *gin.Context) {
 	o := buildTravelOverview(sc)
 	// ?months=1 adds a page per month with travel, listing its days.
 	withMonths := c.Query("months") == "1" || c.Query("months") == "true"
-	// The net booked time comes from the Norm overview of the same scope, so
-	// both PDFs always show the same figures.
-	buf, err := buildTravelOverviewPDF(o, buildNormOverview(sc), loadOverviewPDFContext(c, sc), withMonths)
+	buf, err := buildTravelOverviewPDF(o, loadOverviewPDFContext(c, sc), withMonths)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "pdf generation failed"})
 		return
@@ -636,7 +653,7 @@ func GetOverviewTravelPDF(c *gin.Context) {
 	sendPDF(c, fmt.Sprintf("travel-overview-%d.pdf", o.Year), buf)
 }
 
-func buildTravelOverviewPDF(o TravelOverview, n NormOverview, pc overviewPDFContext, withMonths bool) (bytes.Buffer, error) {
+func buildTravelOverviewPDF(o TravelOverview, pc overviewPDFContext, withMonths bool) (bytes.Buffer, error) {
 	lb, tr, ff := pc.lb, pc.tr, pc.ff
 	pdf, y := startOverviewPDF(pc, fmt.Sprintf("%s — %s %d", lb.Title, lb.Travel, o.Year))
 
@@ -659,13 +676,14 @@ func buildTravelOverviewPDF(o TravelOverview, n NormOverview, pc overviewPDFCont
 		{lb.TotalTime, fmtHM(o.Total.TotalMinutes), gClrText},
 		{lb.OwnTime, fmtHM(o.Total.OwnMinutes), gClrText},
 		{lb.Declarable, fmtHM(o.Total.DeclarableMinutes), gClrText},
-		{lb.Booked, fmtHM(n.Total.BookedMinutes), gClrText},
-		{lb.NetBooked, fmtHM(netBooked(n.Total.BookedMinutes, n.Total.TravelMinutes, n.Total.TravelDeclarableMinutes)), gClrText},
+		{lb.Booked, fmtHM(o.Net.BookedMinutes), gClrText},
+		{lb.NetBooked, fmtHM(o.Net.NetBookedMinutes), gClrText},
+		{lb.NetDiff, fmtHMSigned(o.Net.NetDiffMinutes), diffColor(o.Net.NetDiffMinutes)},
 	})
 	pdf.SetXY(gMargin, y-1)
 	pdf.SetFont(ff, "", 8.5)
 	setTxt(pdf, gClrMuted)
-	pdf.CellFormat(gBodyW, 5, lb.NetBookedNote, "", 1, "L", false, 0, "")
+	pdf.CellFormat(gBodyW, 5, lb.NetBookedNote+" "+lb.NetDiffNote, "", 1, "L", false, 0, "")
 	y = pdf.GetY() + 1
 
 	if o.WithoutDistance > 0 {
@@ -726,6 +744,10 @@ func buildTravelOverviewPDF(o TravelOverview, n NormOverview, pc overviewPDFCont
 					align = "L"
 					v = truncStr(v, int(widths[i]/1.6))
 				}
+				setTxt(pdf, gClrText)
+				if heads[i] == lb.NetDiff {
+					setTxt(pdf, signedColor(v))
+				}
 				pdf.CellFormat(widths[i], rowH, v, "B", 0, align, bold || alt, 0, "")
 			}
 			y += rowH
@@ -755,20 +777,17 @@ func buildTravelOverviewPDF(o TravelOverview, n NormOverview, pc overviewPDFCont
 		append([]string{lb.DirNone}, values(o.NoDirection, o.NoDirection.Days)...),
 	}, totalRow, "")
 
-	// The month table also shows the net booked time of each month.
-	netOf := func(r normMonthRow) string {
-		return fmtHM(netBooked(r.BookedMinutes, r.TravelMinutes, r.TravelDeclarableMinutes))
+	// The month table also shows the net booked time and net difference of
+	// each month (all booked time, from the Norm overview).
+	netCells := func(n travelNet) []string {
+		return []string{fmtHM(n.NetBookedMinutes), fmtHMSigned(n.NetDiffMinutes)}
 	}
 	var months [][]string
 	for _, m := range o.Months {
 		row := append([]string{capitalize(tr.MonthsFull[m.Month-1])}, values(m.travelAcc, m.Days)...)
-		net := ""
-		if m.Month-1 < len(n.Months) {
-			net = netOf(n.Months[m.Month-1])
-		}
-		months = append(months, append(row, net))
+		months = append(months, append(row, netCells(m.travelNet)...))
 	}
-	table(lb.TravelByMonth, []string{lb.Month}, []float64{60}, months, append(append([]string{}, totalRow...), netOf(n.Total)), "", lb.NetBooked)
+	table(lb.TravelByMonth, []string{lb.Month}, []float64{60}, months, append(append([]string{}, totalRow...), netCells(o.Net)...), "", lb.NetBooked, lb.NetDiff)
 
 	var customers [][]string
 	for _, r := range o.ByCustomer {
@@ -800,11 +819,7 @@ func buildTravelOverviewPDF(o TravelOverview, n NormOverview, pc overviewPDFCont
 		for _, m := range o.Months {
 			// A month without travel or kilometres would be an empty page.
 			if len(m.PerDay) > 0 {
-				var nm normMonthRow
-				if m.Month-1 < len(n.Months) {
-					nm = n.Months[m.Month-1]
-				}
-				drawTravelMonthPage(pdf, pc, o.Year, m, nm)
+				drawTravelMonthPage(pdf, pc, o.Year, m)
 			}
 		}
 	}
@@ -847,9 +862,8 @@ func travelDayRoutes(lb overviewPDFLabels, routes []travelDayRoute) string {
 
 // drawTravelMonthPage adds a page with the days of one month that have
 // travel or kilometres (the month view of the Travel tab) and the month
-// total; nm is the same month of the Norm overview, for the net booked time
-// of those days.
-func drawTravelMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, year int, m travelMonthRow, nm normMonthRow) {
+// total, with each day's net booked time and net difference.
+func drawTravelMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, year int, m travelMonthRow) {
 	lb, tr, ff := pc.lb, pc.tr, pc.ff
 	const (
 		rowH   = 5.2
@@ -866,14 +880,10 @@ func drawTravelMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, year int, m tr
 	caption := strings.NewReplacer("{month}", tr.MonthsFull[m.Month-1], "{year}", strconv.Itoa(year)).Replace(lb.TravelMonthCaption)
 	pdf.CellFormat(gBodyW, 5, caption, "", 1, "L", false, 0, "")
 
-	heads := []string{lb.Date, lb.Route, lb.Customer, lb.Entries, lb.TotalTime, lb.OwnTime, lb.Declarable, lb.DistanceKm, lb.NetBooked}
-	const colDate, colRoute, colCust = 30.0, 82.0, 42.0
+	heads := []string{lb.Date, lb.Route, lb.Customer, lb.Entries, lb.TotalTime, lb.OwnTime, lb.Declarable, lb.DistanceKm, lb.NetBooked, lb.NetDiff}
+	const colDate, colRoute, colCust = 30.0, 74.0, 40.0
 	colW := (gBodyW - colDate - colRoute - colCust) / float64(len(heads)-3)
-	widths := []float64{colDate, colRoute, colCust, colW, colW, colW, colW, colW, colW}
-	netByDate := map[string]int{}
-	for _, d := range nm.Days {
-		netByDate[d.Date] = netBooked(d.BookedMinutes, d.TravelMinutes, d.TravelDeclarableMinutes)
-	}
+	widths := []float64{colDate, colRoute, colCust, colW, colW, colW, colW, colW, colW, colW}
 	y := drawOverviewTableHeader(pdf, ff, pdf.GetY()+1, heads, widths, 3)
 
 	// fit shortens a text cell to its column, with an ellipsis.
@@ -913,16 +923,21 @@ func drawTravelMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, year int, m tr
 				align = "L"
 				v = fit(v, widths[i])
 			}
+			setTxt(pdf, gClrText)
+			if i == len(cells)-1 {
+				setTxt(pdf, signedColor(v))
+			}
 			pdf.CellFormat(widths[i], rowH, v, "B", 0, align, bold || alt, 0, "")
 		}
 		y += rowH
 	}
 
-	// The total of the net booked column adds up the days on this page (the
-	// travel days), not the whole month: the month is in the year table.
-	netShown := 0
+	// The totals of the net columns add up the days on this page (the travel
+	// days), not the whole month: the month is in the year table.
+	netShown, netDiffShown := 0, 0
 	for i, d := range m.PerDay {
-		netShown += netByDate[d.Date]
+		netShown += d.NetBookedMinutes
+		netDiffShown += d.NetDiffMinutes
 		label := d.Date
 		if t, err := time.Parse("2006-01-02", d.Date); err == nil {
 			wd := []rune(tr.DaysFull[(int(t.Weekday())+6)%7])
@@ -941,9 +956,9 @@ func drawTravelMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, year int, m tr
 		}
 		draw([]string{label, travelDayRoutes(lb, d.Routes), strings.Join(d.Customers, ", "), entries,
 			hmOrBlank(d.TotalMinutes), hmOrBlank(d.OwnMinutes), hmOrBlank(d.DeclarableMinutes), km,
-			hmOrBlank(netByDate[d.Date])}, false, i%2 == 1)
+			hmOrBlank(d.NetBookedMinutes), fmtHMSigned(d.NetDiffMinutes)}, false, i%2 == 1)
 	}
 	draw([]string{lb.Total, "", "", strconv.Itoa(m.Entries), fmtHM(m.TotalMinutes), fmtHM(m.OwnMinutes),
 		fmtHM(m.DeclarableMinutes), fmtDistance(m.Distance),
-		fmtHM(netShown)}, true, false)
+		fmtHM(netShown), fmtHMSigned(netDiffShown)}, true, false)
 }

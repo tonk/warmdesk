@@ -29,6 +29,18 @@
       </div>
     </form>
 
+    <template v-if="data.net">
+      <dl class="ov-cards" :aria-label="$t('timeOverview.net_booked')">
+        <div class="ov-card"><dt>{{ $t('timeOverview.total_time') }}</dt><dd>{{ fmtHM(data.total.total_minutes) }}</dd></div>
+        <div class="ov-card"><dt>{{ $t('timeOverview.own_time') }}</dt><dd>{{ fmtHM(data.total.own_minutes) }}</dd></div>
+        <div class="ov-card"><dt>{{ $t('timeOverview.declarable') }}</dt><dd>{{ fmtHM(data.total.declarable_minutes) }}</dd></div>
+        <div class="ov-card"><dt>{{ $t('timeOverview.booked') }}</dt><dd>{{ fmtHM(data.net.booked_minutes) }}</dd></div>
+        <div class="ov-card"><dt>{{ $t('timeOverview.net_booked') }}</dt><dd>{{ fmtHM(data.net.net_booked_minutes) }}</dd></div>
+        <div class="ov-card"><dt>{{ $t('timeOverview.net_diff') }}</dt><dd :class="diffClass(data.net.net_diff_minutes)">{{ fmtSignedHM(data.net.net_diff_minutes) }}</dd></div>
+      </dl>
+      <p class="ov-muted">{{ $t('timeOverview.net_booked_note') }} {{ $t('timeOverview.net_diff_note') }}</p>
+    </template>
+
     <p v-if="data.entries_without_distance > 0" class="ov-warn" role="status">{{ $t('timeOverview.no_distance_warning', { n: data.entries_without_distance }) }}</p>
 
     <div class="ov-table-wrap">
@@ -53,7 +65,7 @@
 
     <TravelMonthDetail
       v-if="selectedMonth"
-      :month="selectedMonth" :year="data.year" :unit="unit"
+      :month="selectedMonth" :year="data.year" :unit="unit" :with-net="!!data.net"
       @back="closeMonth" @select="openMonth"
     />
     <div v-else class="ov-table-wrap">
@@ -63,6 +75,10 @@
         <thead><tr>
           <th scope="col">{{ $t('timeOverview.month') }}</th>
           <th v-for="c in cols" :key="c.key" scope="col">{{ c.label }}</th>
+          <template v-if="data.net">
+            <th scope="col">{{ $t('timeOverview.net_booked') }}</th>
+            <th scope="col">{{ $t('timeOverview.net_diff') }}</th>
+          </template>
         </tr></thead>
         <tbody>
           <tr v-for="m in data.months" :key="m.month">
@@ -77,11 +93,19 @@
               <template v-else>{{ monthName(locale, m.month) }}</template>
             </th>
             <td v-for="c in cols" :key="c.key">{{ c.fmt(m[c.key]) }}</td>
+            <template v-if="data.net">
+              <td>{{ fmtHM(m.net_booked_minutes) }}</td>
+              <td :class="diffClass(m.net_diff_minutes)">{{ fmtSignedHM(m.net_diff_minutes) }}</td>
+            </template>
           </tr>
         </tbody>
         <tfoot><tr>
           <th scope="row" class="ov-left">{{ $t('timeOverview.total') }}</th>
           <td v-for="c in cols" :key="c.key">{{ c.fmt(c.key === 'days' ? data.total_days : data.total[c.key]) }}</td>
+          <template v-if="data.net">
+            <td>{{ fmtHM(data.net.net_booked_minutes) }}</td>
+            <td :class="diffClass(data.net.net_diff_minutes)">{{ fmtSignedHM(data.net.net_diff_minutes) }}</td>
+          </template>
         </tr></tfoot>
       </table>
     </div>
@@ -128,7 +152,7 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fmtHM, fmtKm, monthName, distanceKey } from '@/utils/timeOverviewFormat'
+import { fmtHM, fmtSignedHM, fmtKm, diffClass, monthName, distanceKey } from '@/utils/timeOverviewFormat'
 import TravelMonthDetail from './TravelMonthDetail.vue'
 import './overview.css'
 
