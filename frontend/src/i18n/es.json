@@ -3336,6 +3336,7 @@
     "open_month": "Mostrar {month} por día",
     "month_hint": "Elige un mes para verlo por día.",
     "pdf_content": "PDF de la norma",
+    "pdf_content_travel": "PDF de viajes",
     "pdf_content_year": "Solo el resumen anual",
     "pdf_content_months": "Resumen anual y cada mes por día"
   }

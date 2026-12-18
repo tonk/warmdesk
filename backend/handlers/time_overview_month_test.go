@@ -156,3 +156,31 @@ func TestOverviewTravelMonthDays(t *testing.T) {
 	require.Equal(t, []travelDayRoute{{"Python - Plaats", "out"}, {"Python - Plaats", "back"}}, d.Routes)
 	require.Empty(t, o.Months[0].PerDay)
 }
+
+// The Travel PDF gets a page per month with travel or kilometres with
+// ?months=1, and none for months without.
+func TestOverviewTravelPDFMonths(t *testing.T) {
+	f := setupOverview(t)
+	defer f.cleanup()
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.travel.ID, Date: day("2026-03-30"), Minutes: 90, Description: "Python - Plaats - Heen", Distance: fp(95)})
+	f.add(t, models.TimeEntry{CustomerID: &f.acme.ID, ProjectID: &f.teach.ID, Date: day("2026-06-02"), Minutes: 480, Distance: fp(12)})
+
+	pages := regexp.MustCompile(`/Type /Page\b[^s]`)
+	render := func(q string) int {
+		c, w := ginTestContext(t, http.MethodGet, "/x?year=2026&lang=nl"+q, "")
+		c.Set(middleware.ContextUserID, f.user.ID)
+		c.Set(middleware.ContextGlobalRole, "member")
+		GetOverviewTravelPDF(c)
+		require.Equal(t, http.StatusOK, w.Code)
+		return len(pages.FindAll(w.Body.Bytes(), -1))
+	}
+	year := render("")
+	require.Equal(t, year+2, render("&months=1"), "March and June only")
+}
+
+func TestTravelDayRoutes(t *testing.T) {
+	lb := overviewPDFLabelsFromLang("en")
+	require.Equal(t, "A - B (Outbound, Return); C", travelDayRoutes(lb, []travelDayRoute{
+		{"A - B", "out"}, {"C", ""}, {"A - B", "back"},
+	}))
+}

@@ -3336,6 +3336,7 @@
     "open_month": "{month} pro Tag anzeigen",
     "month_hint": "Wählen Sie einen Monat, um ihn pro Tag zu sehen.",
     "pdf_content": "Norm-PDF",
+    "pdf_content_travel": "Reisen-PDF",
     "pdf_content_year": "Nur die Jahresübersicht",
     "pdf_content_months": "Jahresübersicht und jeder Monat pro Tag"
   }

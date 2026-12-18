@@ -16,10 +16,10 @@
         >{{ $t('timeOverview.sub_' + s) }}</button>
       </div>
       <PdfExportOptionsMenu v-if="pdfExporters[sub]">
-        <fieldset v-if="sub === 'norm'" class="ov-pdf-content">
-          <legend>{{ $t('timeOverview.pdf_content') }}</legend>
-          <label><input v-model="normPdfMonths" type="radio" :value="false" /> {{ $t('timeOverview.pdf_content_year') }}</label>
-          <label><input v-model="normPdfMonths" type="radio" :value="true" /> {{ $t('timeOverview.pdf_content_months') }}</label>
+        <fieldset v-if="pdfMonthPages[sub]" class="ov-pdf-content">
+          <legend>{{ $t(sub === 'travel' ? 'timeOverview.pdf_content_travel' : 'timeOverview.pdf_content') }}</legend>
+          <label><input v-model="pdfMonthPages[sub].value" type="radio" :value="false" /> {{ $t('timeOverview.pdf_content_year') }}</label>
+          <label><input v-model="pdfMonthPages[sub].value" type="radio" :value="true" /> {{ $t('timeOverview.pdf_content_months') }}</label>
         </fieldset>
       </PdfExportOptionsMenu>
       <button
@@ -92,10 +92,17 @@ const error = ref('')
 const saving = ref(false)
 const settingsOpen = ref(false)
 const exporting = ref(false)
-// Norm PDF: the year overview only, or also a page per month with its days.
-const NORM_PDF_MONTHS_KEY = 'timeOverview.pdfNormMonths'
-const normPdfMonths = ref(localStorage.getItem(NORM_PDF_MONTHS_KEY) === '1')
-watch(normPdfMonths, (v) => localStorage.setItem(NORM_PDF_MONTHS_KEY, v ? '1' : '0'))
+// Norm and Travel PDF: the year overview only, or also a page per month
+// with its days; remembered per PDF.
+function storedFlag(key) {
+  const r = ref(localStorage.getItem(key) === '1')
+  watch(r, (v) => localStorage.setItem(key, v ? '1' : '0'))
+  return r
+}
+const pdfMonthPages = {
+  norm: storedFlag('timeOverview.pdfNormMonths'),
+  travel: storedFlag('timeOverview.pdfTravelMonths'),
+}
 let token = 0
 
 const baseParams = () => ({ year: year.value, ...(props.userId ? { user_id: props.userId } : {}) })
@@ -131,7 +138,7 @@ async function exportPdf() {
     // (also used by the Report tab); lang "auto" is resolved server-side.
     const pdf = await exporter.fetch({
       ...baseParams(), ...pdfOptionParams(), distance_unit: auth.user?.distance_unit || 'km',
-      ...(sub.value === 'norm' && normPdfMonths.value ? { months: '1' } : {}),
+      ...(pdfMonthPages[sub.value]?.value ? { months: '1' } : {}),
     })
     await triggerDownload(pdf, `${exporter.name}-${year.value}.pdf`, 'application/pdf')
   } catch (e) {

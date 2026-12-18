@@ -174,6 +174,27 @@ describe('OverviewTab PDF export', () => {
     w.unmount()
   })
 
+  it('offers the month pages for the Travel PDF separately', async () => {
+    timeEntriesApi.overviewTravelPDF.mockResolvedValue(new ArrayBuffer(1))
+    const w = mount(OverviewTab, { global: { plugins: [i18n] }, attachTo: document.body })
+    await flushPromises()
+    await w.findAll('.ov-sub-btn')[2].trigger('click')
+    await flushPromises()
+
+    await w.get('.pdf-opts-toggle').trigger('click')
+    expect(w.get('.ov-pdf-content legend').text()).toBe('Travel PDF')
+    const radios = w.findAll('.ov-pdf-content input[type=radio]')
+    expect(radios[0].element.checked).toBe(true)
+    await radios[1].setValue(true)
+    expect(localStorage.getItem('timeOverview.pdfTravelMonths')).toBe('1')
+    expect(localStorage.getItem('timeOverview.pdfNormMonths')).toBeNull()
+
+    await pdfButton(w).trigger('click')
+    await flushPromises()
+    expect(timeEntriesApi.overviewTravelPDF).toHaveBeenCalledWith(expect.objectContaining({ months: '1' }))
+    w.unmount()
+  })
+
   it('labels distances in miles for a user who uses miles', async () => {
     useAuthStore().user = { id: 1, distance_unit: 'miles' }
     const w = mount(OverviewTab, { global: { plugins: [i18n] } })

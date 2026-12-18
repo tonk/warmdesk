@@ -3333,6 +3333,7 @@
     "open_month": "Show {month} per day",
     "month_hint": "Select a month to see it per day.",
     "pdf_content": "Norm PDF",
+    "pdf_content_travel": "Travel PDF",
     "pdf_content_year": "Year overview only",
     "pdf_content_months": "Year overview and each month per day"
   }

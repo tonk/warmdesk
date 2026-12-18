@@ -68,6 +68,7 @@ type overviewPDFLabels struct {
 	Holiday            string // timeOverview.holiday
 	Remark             string // timeOverview.remark
 	MonthCaption       string // timeOverview.month_caption — "{month}", "{year}"
+	TravelMonthCaption string // timeOverview.travel_month_caption — "{month}", "{year}"
 }
 
 var overviewPDFTranslations = map[string]overviewPDFLabels{
@@ -134,6 +135,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Public holiday",
 		Remark:             "Remark",
 		MonthCaption:       "Hours booked against the norm per day in {month} {year}",
+		TravelMonthCaption: "Travel and distance per day in {month} {year}",
 	},
 	"nl": {
 		Title:              "Overzicht",
@@ -198,6 +200,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Feestdag",
 		Remark:             "Opmerking",
 		MonthCaption:       "Geboekte uren ten opzichte van de norm per dag in {month} {year}",
+		TravelMonthCaption: "Reistijd en afstand per dag in {month} {year}",
 	},
 	"de": {
 		Title:              "Übersicht",
@@ -262,6 +265,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Feiertag",
 		Remark:             "Bemerkung",
 		MonthCaption:       "Gebuchte Stunden gegenüber der Norm pro Tag im {month} {year}",
+		TravelMonthCaption: "Reisezeit und Entfernung pro Tag im {month} {year}",
 	},
 	"fr": {
 		Title:              "Aperçu",
@@ -326,6 +330,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Jour férié",
 		Remark:             "Remarque",
 		MonthCaption:       "Heures saisies par rapport à la norme par jour en {month} {year}",
+		TravelMonthCaption: "Trajets et distance par jour en {month} {year}",
 	},
 	"es": {
 		Title:              "Resumen",
@@ -390,6 +395,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Día festivo",
 		Remark:             "Observación",
 		MonthCaption:       "Horas registradas frente a la norma por día en {month} de {year}",
+		TravelMonthCaption: "Viajes y distancia por día en {month} de {year}",
 	},
 	"da": {
 		Title:              "Oversigt",
@@ -454,6 +460,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Helligdag",
 		Remark:             "Bemærkning",
 		MonthCaption:       "Registrerede timer i forhold til normen pr. dag i {month} {year}",
+		TravelMonthCaption: "Rejsetid og afstand pr. dag i {month} {year}",
 	},
 	"sv": {
 		Title:              "Översikt",
@@ -518,6 +525,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Helgdag",
 		Remark:             "Anmärkning",
 		MonthCaption:       "Bokförda timmar mot normen per dag i {month} {year}",
+		TravelMonthCaption: "Restid och avstånd per dag i {month} {year}",
 	},
 	"nb": {
 		Title:              "Oversikt",
@@ -582,6 +590,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Helligdag",
 		Remark:             "Merknad",
 		MonthCaption:       "Registrerte timer mot normen per dag i {month} {year}",
+		TravelMonthCaption: "Reisetid og avstand per dag i {month} {year}",
 	},
 	"fi": {
 		Title:              "Yhteenveto",
@@ -646,6 +655,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Pyhäpäivä",
 		Remark:             "Huomautus",
 		MonthCaption:       "Kirjatut tunnit normia vastaan päivittäin: {month} {year}",
+		TravelMonthCaption: "Matkat ja etäisyys päivittäin: {month} {year}",
 	},
 	"is": {
 		Title:              "Yfirlit",
@@ -710,6 +720,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Frídagur",
 		Remark:             "Athugasemd",
 		MonthCaption:       "Skráðar stundir miðað við viðmið á dag í {month} {year}",
+		TravelMonthCaption: "Ferðir og vegalengd á dag í {month} {year}",
 	},
 	"pt": {
 		Title:              "Resumo",
@@ -774,6 +785,7 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Feriado",
 		Remark:             "Observação",
 		MonthCaption:       "Horas registadas face à norma por dia em {month} de {year}",
+		TravelMonthCaption: "Viagens e distância por dia em {month} de {year}",
 	},
 	"it": {
 		Title:              "Riepilogo",
@@ -838,5 +850,6 @@ var overviewPDFTranslations = map[string]overviewPDFLabels{
 		Holiday:            "Giorno festivo",
 		Remark:             "Nota",
 		MonthCaption:       "Ore registrate rispetto alla norma per giorno a {month} {year}",
+		TravelMonthCaption: "Viaggi e distanza al giorno a {month} {year}",
 	},
 }

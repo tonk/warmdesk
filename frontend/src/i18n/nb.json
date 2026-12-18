@@ -3336,6 +3336,7 @@
     "open_month": "Vis {month} per dag",
     "month_hint": "Velg en måned for å se den per dag.",
     "pdf_content": "Norm-PDF",
+    "pdf_content_travel": "Reise-PDF",
     "pdf_content_year": "Bare årsoversikten",
     "pdf_content_months": "Årsoversikt og hver måned per dag"
   }

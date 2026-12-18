@@ -3336,6 +3336,7 @@
     "open_month": "Sýna {month} eftir dögum",
     "month_hint": "Veldu mánuð til að sjá hann eftir dögum.",
     "pdf_content": "Viðmiðs-PDF",
+    "pdf_content_travel": "Ferða-PDF",
     "pdf_content_year": "Aðeins ársyfirlit",
     "pdf_content_months": "Ársyfirlit og hver mánuður eftir dögum"
   }

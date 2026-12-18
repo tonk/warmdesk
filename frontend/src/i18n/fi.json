@@ -3336,6 +3336,7 @@
     "open_month": "Näytä {month} päivittäin",
     "month_hint": "Valitse kuukausi nähdäksesi sen päivittäin.",
     "pdf_content": "Normi-PDF",
+    "pdf_content_travel": "Matka-PDF",
     "pdf_content_year": "Vain vuosikatsaus",
     "pdf_content_months": "Vuosikatsaus ja jokainen kuukausi päivittäin"
   }

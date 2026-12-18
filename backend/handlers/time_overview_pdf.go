@@ -624,7 +624,9 @@ func GetOverviewTravelPDF(c *gin.Context) {
 		return
 	}
 	o := buildTravelOverview(sc)
-	buf, err := buildTravelOverviewPDF(o, loadOverviewPDFContext(c, sc))
+	// ?months=1 adds a page per month with travel, listing its days.
+	withMonths := c.Query("months") == "1" || c.Query("months") == "true"
+	buf, err := buildTravelOverviewPDF(o, loadOverviewPDFContext(c, sc), withMonths)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "pdf generation failed"})
 		return
@@ -632,7 +634,7 @@ func GetOverviewTravelPDF(c *gin.Context) {
 	sendPDF(c, fmt.Sprintf("travel-overview-%d.pdf", o.Year), buf)
 }
 
-func buildTravelOverviewPDF(o TravelOverview, pc overviewPDFContext) (bytes.Buffer, error) {
+func buildTravelOverviewPDF(o TravelOverview, pc overviewPDFContext, withMonths bool) (bytes.Buffer, error) {
 	lb, tr, ff := pc.lb, pc.tr, pc.ff
 	pdf, y := startOverviewPDF(pc, fmt.Sprintf("%s — %s %d", lb.Title, lb.Travel, o.Year))
 
@@ -767,9 +769,138 @@ func buildTravelOverviewPDF(o TravelOverview, pc overviewPDFContext) (bytes.Buff
 	setTxt(pdf, gClrMuted)
 	pdf.CellFormat(gBodyW, 5, strings.ReplaceAll(lb.DaysNote, "{n}", strconv.Itoa(o.TotalDays)), "", 1, "L", false, 0, "")
 
+	if withMonths {
+		for _, m := range o.Months {
+			// A month without travel or kilometres would be an empty page.
+			if len(m.PerDay) > 0 {
+				drawTravelMonthPage(pdf, pc, o.Year, m)
+			}
+		}
+	}
+
 	var buf bytes.Buffer
 	if err := pdf.Output(&buf); err != nil {
 		return bytes.Buffer{}, err
 	}
 	return buf, nil
+}
+
+// travelDayRoutes lists each route of a travel day once, with its
+// directions: "Route (Outbound, Return)"; the same text as the month view of
+// the Travel tab.
+func travelDayRoutes(lb overviewPDFLabels, routes []travelDayRoute) string {
+	var order []string
+	dirs := map[string][]string{}
+	for _, r := range routes {
+		if _, ok := dirs[r.Route]; !ok {
+			order = append(order, r.Route)
+			dirs[r.Route] = nil
+		}
+		switch r.Direction {
+		case "out":
+			dirs[r.Route] = append(dirs[r.Route], lb.DirOut)
+		case "back":
+			dirs[r.Route] = append(dirs[r.Route], lb.DirBack)
+		}
+	}
+	parts := make([]string, 0, len(order))
+	for _, route := range order {
+		if d := dirs[route]; len(d) > 0 {
+			parts = append(parts, route+" ("+strings.Join(d, ", ")+")")
+		} else {
+			parts = append(parts, route)
+		}
+	}
+	return strings.Join(parts, "; ")
+}
+
+// drawTravelMonthPage adds a page with the days of one month that have
+// travel or kilometres (the month view of the Travel tab) and the month total.
+func drawTravelMonthPage(pdf *gofpdf.Fpdf, pc overviewPDFContext, year int, m travelMonthRow) {
+	lb, tr, ff := pc.lb, pc.tr, pc.ff
+	const (
+		rowH   = 5.2
+		bottom = gPageH - 15.0
+	)
+	pdf.AddPage()
+	pdf.SetXY(gMargin, gMargin)
+	pdf.SetFont(ff, "B", 12)
+	setTxt(pdf, gClrText)
+	pdf.CellFormat(gBodyW, 7, fmt.Sprintf("%s %d", capitalize(tr.MonthsFull[m.Month-1]), year), "", 1, "L", false, 0, "")
+	pdf.SetX(gMargin)
+	pdf.SetFont(ff, "", 8.5)
+	setTxt(pdf, gClrMuted)
+	caption := strings.NewReplacer("{month}", tr.MonthsFull[m.Month-1], "{year}", strconv.Itoa(year)).Replace(lb.TravelMonthCaption)
+	pdf.CellFormat(gBodyW, 5, caption, "", 1, "L", false, 0, "")
+
+	heads := []string{lb.Date, lb.Route, lb.Customer, lb.Entries, lb.TotalTime, lb.OwnTime, lb.Declarable, lb.DistanceKm}
+	const colDate, colRoute, colCust = 30.0, 90.0, 45.0
+	colW := (gBodyW - colDate - colRoute - colCust) / float64(len(heads)-3)
+	widths := []float64{colDate, colRoute, colCust, colW, colW, colW, colW, colW}
+	y := drawOverviewTableHeader(pdf, ff, pdf.GetY()+1, heads, widths, 3)
+
+	// fit shortens a text cell to its column, with an ellipsis.
+	fit := func(s string, w float64) string {
+		if pdf.GetStringWidth(s) <= w-2 {
+			return s
+		}
+		r := []rune(s)
+		for len(r) > 0 && pdf.GetStringWidth(string(r)+"…") > w-2 {
+			r = r[:len(r)-1]
+		}
+		return string(r) + "…"
+	}
+	draw := func(cells []string, bold, alt bool) {
+		if y+rowH > bottom {
+			pdf.AddPage()
+			y = drawOverviewTableHeader(pdf, ff, gMargin, heads, widths, 3)
+		}
+		style := ""
+		if bold {
+			style = "B"
+		}
+		switch {
+		case bold:
+			setFill(pdf, gClrTotFill)
+		case alt:
+			setFill(pdf, gClrAlt)
+		}
+		setDraw(pdf, rgb{220, 225, 235})
+		pdf.SetLineWidth(0.1)
+		pdf.SetXY(gMargin, y)
+		pdf.SetFont(ff, style, 7.5)
+		setTxt(pdf, gClrText)
+		for i, v := range cells {
+			align := "R"
+			if i < 3 {
+				align = "L"
+				v = fit(v, widths[i])
+			}
+			pdf.CellFormat(widths[i], rowH, v, "B", 0, align, bold || alt, 0, "")
+		}
+		y += rowH
+	}
+
+	for i, d := range m.PerDay {
+		label := d.Date
+		if t, err := time.Parse("2006-01-02", d.Date); err == nil {
+			wd := []rune(tr.DaysFull[(int(t.Weekday())+6)%7])
+			if len(wd) > 2 {
+				wd = wd[:2]
+			}
+			label = t.Format(pc.dateLayout) + "  " + string(wd)
+		}
+		entries := ""
+		if d.Entries > 0 {
+			entries = strconv.Itoa(d.Entries)
+		}
+		km := ""
+		if d.Distance != 0 {
+			km = fmtDistance(d.Distance)
+		}
+		draw([]string{label, travelDayRoutes(lb, d.Routes), strings.Join(d.Customers, ", "), entries,
+			hmOrBlank(d.TotalMinutes), hmOrBlank(d.OwnMinutes), hmOrBlank(d.DeclarableMinutes), km}, false, i%2 == 1)
+	}
+	draw([]string{lb.Total, "", "", strconv.Itoa(m.Entries), fmtHM(m.TotalMinutes), fmtHM(m.OwnMinutes),
+		fmtHM(m.DeclarableMinutes), fmtDistance(m.Distance)}, true, false)
 }
