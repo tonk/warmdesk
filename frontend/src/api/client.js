@@ -63,6 +63,15 @@ client.interceptors.request.use(config => {
   return config
 })
 
+// Pages a logged-out visitor may open. A 401 there (e.g. the startup /auth/me
+// probe) must not bounce them to /login.
+const PUBLIC_PATHS = /^\/(login|register|forgot-password|reset-password|connect|guest-call\/[^/]+)\/?$/
+
+function redirectToLogin() {
+  const path = window.location.pathname
+  if (!PUBLIC_PATHS.test(path)) window.location.href = '/login'
+}
+
 client.interceptors.response.use(
   response => response,
   async error => {
@@ -88,7 +97,7 @@ client.interceptors.response.use(
           isRefreshing = false
           sessionStorage.removeItem('access_token')
           sessionStorage.removeItem('refresh_token')
-          window.location.href = '/login'
+          redirectToLogin()
           return Promise.reject(error)
         }
 
@@ -108,7 +117,7 @@ client.interceptors.response.use(
           processQueue(err, null)
           sessionStorage.removeItem('access_token')
           sessionStorage.removeItem('refresh_token')
-          if (window.location.pathname !== '/login') window.location.href = '/login'
+          redirectToLogin()
           return Promise.reject(err)
         } finally {
           isRefreshing = false
@@ -121,7 +130,7 @@ client.interceptors.response.use(
           return client(original)
         } catch (err) {
           processQueue(err, null)
-          if (window.location.pathname !== '/login') window.location.href = '/login'
+          redirectToLogin()
           return Promise.reject(err)
         } finally {
           isRefreshing = false
