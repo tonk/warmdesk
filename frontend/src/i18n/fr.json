@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Autoriser cet invité à utiliser le chat de l’appel",
     "guest_copy": "Copier le lien",
     "meeting": "Démarrer une réunion avec des invités",
-    "meeting_hint": "Démarrer un appel et inviter des invités par lien — personne d’autre n’a besoin d’être en ligne"
+    "meeting_hint": "Démarrer un appel et inviter des invités par lien — personne d’autre n’a besoin d’être en ligne",
+    "livekit_unreachable": "Impossible de se connecter au serveur d’appels ({host}). Vérifiez que livekit_url est une adresse wss:// joignable avec un certificat valide pour ce nom.",
+    "livekit_token_rejected": "Le serveur d’appels a refusé la connexion. Un administrateur doit vérifier que livekit_api_key et livekit_api_secret correspondent au serveur LiveKit.",
+    "livekit_media_failed": "Connecté au serveur d’appels, mais la connexion audio/vidéo a échoué. Un administrateur doit vérifier que le port TCP 7881 et les ports UDP de LiveKit sont ouverts et que l’IP externe est définie.",
+    "webrtc_unsupported": "Cette application ou ce navigateur ne prend pas en charge WebRTC, les appels sont donc impossibles. Dans l’application de bureau Linux, le paquet GStreamer plugins-bad doit être inclus."
   },
   "shortcuts": {
     "title": "Raccourcis clavier",

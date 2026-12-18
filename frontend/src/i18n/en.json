@@ -1662,7 +1662,11 @@
     "guest_allow_chat": "Allow this guest to use the call chat",
     "guest_copy": "Copy link",
     "meeting": "Start a meeting with guests",
-    "meeting_hint": "Start a call and invite guests with a link — nobody else needs to be online"
+    "meeting_hint": "Start a call and invite guests with a link — nobody else needs to be online",
+    "livekit_unreachable": "Cannot connect to the call server ({host}). Check that livekit_url is a reachable wss:// address with a valid certificate for that name.",
+    "livekit_token_rejected": "The call server rejected the login. An administrator must check that livekit_api_key and livekit_api_secret match the LiveKit server.",
+    "livekit_media_failed": "Connected to the call server, but the audio/video connection failed. An administrator must check that LiveKit's TCP 7881 and UDP ports are open and its external IP is set.",
+    "webrtc_unsupported": "This app or browser has no WebRTC support, so calls are not possible. In the Linux desktop app, the GStreamer plugins-bad package must be bundled."
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

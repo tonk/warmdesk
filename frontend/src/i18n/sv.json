@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Tillåt den här gästen att använda samtalschatten",
     "guest_copy": "Kopiera länk",
     "meeting": "Starta ett möte med gäster",
-    "meeting_hint": "Starta ett samtal och bjud in gäster med en länk — ingen annan behöver vara online"
+    "meeting_hint": "Starta ett samtal och bjud in gäster med en länk — ingen annan behöver vara online",
+    "livekit_unreachable": "Det går inte att ansluta till samtalsservern ({host}). Kontrollera att livekit_url är en nåbar wss://-adress med giltigt certifikat för det namnet.",
+    "livekit_token_rejected": "Samtalsservern avvisade inloggningen. En administratör måste kontrollera att livekit_api_key och livekit_api_secret stämmer med LiveKit-servern.",
+    "livekit_media_failed": "Ansluten till samtalsservern, men ljud-/videoanslutningen misslyckades. En administratör måste kontrollera att TCP 7881 och LiveKits UDP-portar är öppna och att den externa IP-adressen är angiven.",
+    "webrtc_unsupported": "Den här appen eller webbläsaren saknar stöd för WebRTC, så samtal är inte möjliga. I Linux-skrivbordsappen måste GStreamer-paketet plugins-bad medfölja."
   },
   "shortcuts": {
     "title": "Tangentbordsgenvägar",

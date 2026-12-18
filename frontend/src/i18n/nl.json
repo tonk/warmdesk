@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Deze gast mag de gespreks-chat gebruiken",
     "guest_copy": "Link kopiëren",
     "meeting": "Vergadering met gasten starten",
-    "meeting_hint": "Start een gesprek en nodig gasten uit met een link — niemand anders hoeft online te zijn"
+    "meeting_hint": "Start een gesprek en nodig gasten uit met een link — niemand anders hoeft online te zijn",
+    "livekit_unreachable": "Geen verbinding met de gespreksserver ({host}). Controleer of livekit_url een bereikbaar wss://-adres is met een geldig certificaat voor die naam.",
+    "livekit_token_rejected": "De gespreksserver heeft de aanmelding geweigerd. Een beheerder moet controleren of livekit_api_key en livekit_api_secret overeenkomen met de LiveKit-server.",
+    "livekit_media_failed": "Verbonden met de gespreksserver, maar de audio-/videoverbinding mislukte. Een beheerder moet controleren of TCP 7881 en de UDP-poorten van LiveKit openstaan en het externe IP-adres is ingesteld.",
+    "webrtc_unsupported": "Deze app of browser ondersteunt geen WebRTC, dus bellen is niet mogelijk. In de Linux-desktopapp moet het GStreamer-pakket plugins-bad meegebundeld zijn."
   },
   "shortcuts": {
     "title": "Sneltoetsen",

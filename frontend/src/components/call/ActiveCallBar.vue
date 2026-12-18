@@ -753,7 +753,11 @@ watch(
         ? t('call.livekit_unavailable')
         : msg === 'livekit_connect_failed'
           ? t('call.livekit_connect_failed')
-          : null
+          : msg === 'no_mic'
+            ? t('call.no_mic')
+            : ['livekit_unreachable', 'livekit_token_rejected', 'livekit_media_failed', 'webrtc_unsupported'].includes(msg)
+              ? t('call.' + msg, { host: lkState.errorHost || '?' })
+              : null
     if (key) ui.error(key)
   }
 )

@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Diesem Gast die Anruf-Chat erlauben",
     "guest_copy": "Link kopieren",
     "meeting": "Meeting mit Gästen starten",
-    "meeting_hint": "Anruf starten und Gäste per Link einladen — es muss sonst niemand online sein"
+    "meeting_hint": "Anruf starten und Gäste per Link einladen — es muss sonst niemand online sein",
+    "livekit_unreachable": "Keine Verbindung zum Anrufserver ({host}). Prüfe, ob livekit_url eine erreichbare wss://-Adresse mit gültigem Zertifikat für diesen Namen ist.",
+    "livekit_token_rejected": "Der Anrufserver hat die Anmeldung abgelehnt. Ein Administrator muss prüfen, ob livekit_api_key und livekit_api_secret zum LiveKit-Server passen.",
+    "livekit_media_failed": "Mit dem Anrufserver verbunden, aber die Audio-/Videoverbindung ist fehlgeschlagen. Ein Administrator muss prüfen, ob TCP 7881 und die UDP-Ports von LiveKit offen sind und die externe IP gesetzt ist.",
+    "webrtc_unsupported": "Diese App oder dieser Browser unterstützt kein WebRTC, daher sind Anrufe nicht möglich. In der Linux-Desktop-App muss das GStreamer-Paket plugins-bad mitgeliefert sein."
   },
   "shortcuts": {
     "title": "Tastenkürzel",

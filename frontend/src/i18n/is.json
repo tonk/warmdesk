@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Leyfa þessum gesti að nota spjall símtalsins",
     "guest_copy": "Afrita tengil",
     "meeting": "Hefja fund með gestum",
-    "meeting_hint": "Hefja símtal og bjóða gestum með tengli — enginn annar þarf að vera á netinu"
+    "meeting_hint": "Hefja símtal og bjóða gestum með tengli — enginn annar þarf að vera á netinu",
+    "livekit_unreachable": "Ekki næst samband við símtalaþjóninn ({host}). Athugaðu að livekit_url sé aðgengilegt wss://-vistfang með gildu skilríki fyrir það nafn.",
+    "livekit_token_rejected": "Símtalaþjónninn hafnaði innskráningunni. Kerfisstjóri þarf að athuga hvort livekit_api_key og livekit_api_secret passi við LiveKit-þjóninn.",
+    "livekit_media_failed": "Tengt við símtalaþjóninn en hljóð-/myndtenging mistókst. Kerfisstjóri þarf að athuga hvort TCP 7881 og UDP-gáttir LiveKit séu opnar og ytri IP-tala stillt.",
+    "webrtc_unsupported": "Þetta forrit eða vafri styður ekki WebRTC svo símtöl eru ekki möguleg. Í Linux-skjáborðsforritinu þarf GStreamer-pakkinn plugins-bad að fylgja með."
   },
   "shortcuts": {
     "title": "Lyklaborðsflýtilyklar",

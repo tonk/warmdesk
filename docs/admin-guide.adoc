@@ -1679,6 +1679,25 @@ livekit_api_secret: "your-secret"
 
 Without these values, 1:1 WebRTC calls still work, but group video shows an in-app "not configured" banner.
 
+==== Troubleshooting call connections
+
+When a call cannot start, WarmDesk shows why:
+
+[cols="1,2",options="header"]
+|===
+|Message |What to check
+|Cannot connect to the call server (host)
+|`livekit_url` must be a `wss://` address the *user's browser* can reach (not only the server), with a certificate that is valid for exactly that name — a wildcard for another domain is rejected. A reverse proxy in front of LiveKit must pass WebSocket upgrades.
+|The call server rejected the login
+|`livekit_api_key` and `livekit_api_secret` must match a key pair in the LiveKit server's own configuration.
+|Connected, but the audio/video connection failed
+|LiveKit's TCP 7881 and its UDP port range must be reachable, and behind NAT `rtc.use_external_ip: true` (or `node_ip`) must be set.
+|No WebRTC support
+|Linux desktop app only: the AppImage must be built with the GStreamer `plugins-bad` package (see the developer guide).
+|Microphone access denied
+|The browser or operating system blocks, or has no, microphone.
+|===
+
 ==== Guest links
 
 Members can invite people without an account into a group call with a *guest link* (call controls → link button).

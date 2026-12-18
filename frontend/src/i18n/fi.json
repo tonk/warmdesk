@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Salli tämän vieraan käyttää puhelun chattia",
     "guest_copy": "Kopioi linkki",
     "meeting": "Aloita tapaaminen vieraiden kanssa",
-    "meeting_hint": "Aloita puhelu ja kutsu vieraita linkillä — kenenkään muun ei tarvitse olla paikalla"
+    "meeting_hint": "Aloita puhelu ja kutsu vieraita linkillä — kenenkään muun ei tarvitse olla paikalla",
+    "livekit_unreachable": "Puhelupalvelimeen ({host}) ei saada yhteyttä. Tarkista, että livekit_url on tavoitettava wss://-osoite, jonka varmenne on voimassa kyseiselle nimelle.",
+    "livekit_token_rejected": "Puhelupalvelin hylkäsi kirjautumisen. Ylläpitäjän on tarkistettava, että livekit_api_key ja livekit_api_secret vastaavat LiveKit-palvelinta.",
+    "livekit_media_failed": "Yhteys puhelupalvelimeen onnistui, mutta ääni-/videoyhteys epäonnistui. Ylläpitäjän on tarkistettava, että TCP 7881 ja LiveKitin UDP-portit ovat auki ja ulkoinen IP on asetettu.",
+    "webrtc_unsupported": "Tämä sovellus tai selain ei tue WebRTC:tä, joten puhelut eivät ole mahdollisia. Linux-työpöytäsovellukseen on sisällytettävä GStreamerin plugins-bad-paketti."
   },
   "shortcuts": {
     "title": "Pikanäppäimet",

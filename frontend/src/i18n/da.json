@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Tillad denne gæst at bruge opkaldschatten",
     "guest_copy": "Kopiér link",
     "meeting": "Start et møde med gæster",
-    "meeting_hint": "Start et opkald og inviter gæster med et link — ingen andre behøver at være online"
+    "meeting_hint": "Start et opkald og inviter gæster med et link — ingen andre behøver at være online",
+    "livekit_unreachable": "Kan ikke oprette forbindelse til opkaldsserveren ({host}). Kontrollér, at livekit_url er en tilgængelig wss://-adresse med et gyldigt certifikat til det navn.",
+    "livekit_token_rejected": "Opkaldsserveren afviste login. En administrator skal kontrollere, at livekit_api_key og livekit_api_secret passer til LiveKit-serveren.",
+    "livekit_media_failed": "Forbundet til opkaldsserveren, men lyd-/videoforbindelsen mislykkedes. En administrator skal kontrollere, at TCP 7881 og LiveKits UDP-porte er åbne, og at den eksterne IP er sat.",
+    "webrtc_unsupported": "Denne app eller browser understøtter ikke WebRTC, så opkald er ikke mulige. I Linux-skrivebordsappen skal GStreamer-pakken plugins-bad være medbundtet."
   },
   "shortcuts": {
     "title": "Tastaturgenveje",

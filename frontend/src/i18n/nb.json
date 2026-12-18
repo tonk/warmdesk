@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "La denne gjesten bruke samtalechatten",
     "guest_copy": "Kopier lenke",
     "meeting": "Start et møte med gjester",
-    "meeting_hint": "Start en samtale og inviter gjester med en lenke — ingen andre trenger å være pålogget"
+    "meeting_hint": "Start en samtale og inviter gjester med en lenke — ingen andre trenger å være pålogget",
+    "livekit_unreachable": "Kan ikke koble til samtaleserveren ({host}). Kontroller at livekit_url er en tilgjengelig wss://-adresse med gyldig sertifikat for det navnet.",
+    "livekit_token_rejected": "Samtaleserveren avviste påloggingen. En administrator må kontrollere at livekit_api_key og livekit_api_secret samsvarer med LiveKit-serveren.",
+    "livekit_media_failed": "Koblet til samtaleserveren, men lyd-/videoforbindelsen mislyktes. En administrator må kontrollere at TCP 7881 og LiveKits UDP-porter er åpne og at den eksterne IP-en er satt.",
+    "webrtc_unsupported": "Denne appen eller nettleseren støtter ikke WebRTC, så samtaler er ikke mulige. I Linux-skrivebordsappen må GStreamer-pakken plugins-bad være med."
   },
   "shortcuts": {
     "title": "Tastatursnarveier",

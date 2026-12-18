@@ -42,6 +42,7 @@ import (
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/docs"
 	"github.com/tonk/warmdesk/handlers"
+	"github.com/tonk/warmdesk/middleware"
 	"github.com/tonk/warmdesk/router"
 	"github.com/tonk/warmdesk/secrets"
 	"github.com/tonk/warmdesk/services"
@@ -190,6 +191,7 @@ func main() {
 	handlers.SetOAuth2Config(&cfg.OAuth2)
 	handlers.InitBackup(cfg)
 	handlers.InitLiveKit(cfg)
+	middleware.SetLiveKitURL(cfg.LiveKitURL)
 	handlers.InitWebRTC(cfg)
 
 	emailSvc := services.NewEmailService(cfg.SMTP)

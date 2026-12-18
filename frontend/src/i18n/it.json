@@ -1493,7 +1493,11 @@
     "guest_allow_chat": "Consenti a questo ospite di usare la chat della chiamata",
     "guest_copy": "Copia link",
     "meeting": "Avvia una riunione con ospiti",
-    "meeting_hint": "Avvia una chiamata e invita ospiti con un link — nessun altro deve essere online"
+    "meeting_hint": "Avvia una chiamata e invita ospiti con un link — nessun altro deve essere online",
+    "livekit_unreachable": "Impossibile connettersi al server delle chiamate ({host}). Verifica che livekit_url sia un indirizzo wss:// raggiungibile con un certificato valido per quel nome.",
+    "livekit_token_rejected": "Il server delle chiamate ha rifiutato l’accesso. Un amministratore deve verificare che livekit_api_key e livekit_api_secret corrispondano al server LiveKit.",
+    "livekit_media_failed": "Connesso al server delle chiamate, ma la connessione audio/video non è riuscita. Un amministratore deve verificare che la porta TCP 7881 e le porte UDP di LiveKit siano aperte e che l’IP esterno sia impostato.",
+    "webrtc_unsupported": "Questa app o questo browser non supporta WebRTC, quindi le chiamate non sono possibili. Nell’app desktop Linux deve essere incluso il pacchetto GStreamer plugins-bad."
   },
   "shortcuts": {
     "title": "Scorciatoie da tastiera",
