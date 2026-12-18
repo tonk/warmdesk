@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Impossibile creare il link ospite",
     "guest_badge": "Ospite",
     "guest_allow_chat": "Consenti a questo ospite di usare la chat della chiamata",
-    "guest_copy": "Copia link"
+    "guest_copy": "Copia link",
+    "meeting": "Avvia una riunione con ospiti",
+    "meeting_hint": "Avvia una chiamata e invita ospiti con un link — nessun altro deve essere online"
   },
   "shortcuts": {
     "title": "Scorciatoie da tastiera",

@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Não foi possível criar o link de convidado",
     "guest_badge": "Convidado",
     "guest_allow_chat": "Permitir que este convidado use o chat da chamada",
-    "guest_copy": "Copiar link"
+    "guest_copy": "Copiar link",
+    "meeting": "Iniciar uma reunião com convidados",
+    "meeting_hint": "Inicie uma chamada e convide pessoas com um link — mais ninguém precisa estar online"
   },
   "shortcuts": {
     "title": "Atalhos de teclado",

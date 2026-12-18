@@ -56,6 +56,7 @@ const _tiles = reactive([])
  */
 const GUEST_CHAT_TOPIC = 'guest-chat'
 const MEMBER_CHAT_TOPIC = 'member-chat'
+const _guestMenu = reactive({ requested: false }) // ask ActiveCallBar to open the guest-link popover
 const _guestChat = reactive([])
 let _guestChatSeq = 0
 const _dec = new TextDecoder()
@@ -186,6 +187,7 @@ async function _disconnectRoom() {
 }
 
 function _clearToIdle() {
+  _guestMenu.requested = false
   _guestChat.splice(0, _guestChat.length)
   _s.phase = 'idle'
   _s.convId = null
@@ -204,9 +206,10 @@ function _clearToIdle() {
  * @param {{ identity: string|number, name?: string, avatar?: string }[]} [participantProfiles]
  * @param {boolean} [wantVideo] whether to turn on the camera on join (voice-only when false)
  */
-async function joinGroupCall(convId, title = '', participantProfiles = [], wantVideo = true) {
+async function joinGroupCall(convId, title = '', participantProfiles = [], wantVideo = true, opts = {}) {
   if (_s.phase === 'connecting' || _s.phase === 'active') return
   if (isWebRTCCallBusy()) return
+  _guestMenu.requested = !!opts.openGuestMenu
   setLiveKitCallActive(true)
   _s.phase = 'connecting'
   _s.convId = convId
@@ -398,6 +401,7 @@ export function useLiveKitGroupCall() {
     tiles: readonly(_tiles),
     invite: readonly(_invite),
     guestChat: readonly(_guestChat),
+    guestMenu: _guestMenu,
     sendToGuests,
     setSendFn,
     joinGroupCall,

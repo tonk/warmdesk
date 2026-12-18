@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Kunne ikke opprette gjestelenken",
     "guest_badge": "Gjest",
     "guest_allow_chat": "La denne gjesten bruke samtalechatten",
-    "guest_copy": "Kopier lenke"
+    "guest_copy": "Kopier lenke",
+    "meeting": "Start et møte med gjester",
+    "meeting_hint": "Start en samtale og inviter gjester med en lenke — ingen andre trenger å være pålogget"
   },
   "shortcuts": {
     "title": "Tastatursnarveier",

@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Gastlink konnte nicht erstellt werden",
     "guest_badge": "Gast",
     "guest_allow_chat": "Diesem Gast die Anruf-Chat erlauben",
-    "guest_copy": "Link kopieren"
+    "guest_copy": "Link kopieren",
+    "meeting": "Meeting mit Gästen starten",
+    "meeting_hint": "Anruf starten und Gäste per Link einladen — es muss sonst niemand online sein"
   },
   "shortcuts": {
     "title": "Tastenkürzel",

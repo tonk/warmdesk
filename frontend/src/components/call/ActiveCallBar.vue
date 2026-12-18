@@ -462,6 +462,7 @@ const {
   inviteUsers,
   sendGroupInvite,
   joinGroupCall,
+  guestMenu,
 } = useLiveKitGroupCall()
 
 // ── Invite picker ────────────────────────────────────────────────────────────
@@ -508,6 +509,13 @@ async function openInvitePicker() {
 
 // Create a guest link for the running group call and put it on the clipboard.
 const showGuestMenu = ref(false)
+// Started from the "Meeting" button: offer the guest link as soon as the call is up.
+watch(() => [lkState.phase, guestMenu.requested], ([phase, requested]) => {
+  if (phase === 'active' && requested) {
+    guestMenu.requested = false
+    showGuestMenu.value = true
+  }
+})
 const guestAllowChat = ref(false)
 const guestLinkBusy = ref(false)
 

@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Vierailijalinkin luonti epäonnistui",
     "guest_badge": "Vieras",
     "guest_allow_chat": "Salli tämän vieraan käyttää puhelun chattia",
-    "guest_copy": "Kopioi linkki"
+    "guest_copy": "Kopioi linkki",
+    "meeting": "Aloita tapaaminen vieraiden kanssa",
+    "meeting_hint": "Aloita puhelu ja kutsu vieraita linkillä — kenenkään muun ei tarvitse olla paikalla"
   },
   "shortcuts": {
     "title": "Pikanäppäimet",

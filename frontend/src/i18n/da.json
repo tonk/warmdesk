@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Gæstelinket kunne ikke oprettes",
     "guest_badge": "Gæst",
     "guest_allow_chat": "Tillad denne gæst at bruge opkaldschatten",
-    "guest_copy": "Kopiér link"
+    "guest_copy": "Kopiér link",
+    "meeting": "Start et møde med gæster",
+    "meeting_hint": "Start et opkald og inviter gæster med et link — ingen andre behøver at være online"
   },
   "shortcuts": {
     "title": "Tastaturgenveje",

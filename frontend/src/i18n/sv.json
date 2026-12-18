@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Det gick inte att skapa gästlänken",
     "guest_badge": "Gäst",
     "guest_allow_chat": "Tillåt den här gästen att använda samtalschatten",
-    "guest_copy": "Kopiera länk"
+    "guest_copy": "Kopiera länk",
+    "meeting": "Starta ett möte med gäster",
+    "meeting_hint": "Starta ett samtal och bjud in gäster med en länk — ingen annan behöver vara online"
   },
   "shortcuts": {
     "title": "Tangentbordsgenvägar",

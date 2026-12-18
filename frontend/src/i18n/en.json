@@ -1660,7 +1660,9 @@
     "guest_link_failed": "Could not create the guest link",
     "guest_badge": "Guest",
     "guest_allow_chat": "Allow this guest to use the call chat",
-    "guest_copy": "Copy link"
+    "guest_copy": "Copy link",
+    "meeting": "Start a meeting with guests",
+    "meeting_hint": "Start a call and invite guests with a link — nobody else needs to be online"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

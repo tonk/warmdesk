@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Kon de gastlink niet aanmaken",
     "guest_badge": "Gast",
     "guest_allow_chat": "Deze gast mag de gespreks-chat gebruiken",
-    "guest_copy": "Link kopiëren"
+    "guest_copy": "Link kopiëren",
+    "meeting": "Vergadering met gasten starten",
+    "meeting_hint": "Start een gesprek en nodig gasten uit met een link — niemand anders hoeft online te zijn"
   },
   "shortcuts": {
     "title": "Sneltoetsen",

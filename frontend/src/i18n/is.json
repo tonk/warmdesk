@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Ekki tókst að búa til gestatengil",
     "guest_badge": "Gestur",
     "guest_allow_chat": "Leyfa þessum gesti að nota spjall símtalsins",
-    "guest_copy": "Afrita tengil"
+    "guest_copy": "Afrita tengil",
+    "meeting": "Hefja fund með gestum",
+    "meeting_hint": "Hefja símtal og bjóða gestum með tengli — enginn annar þarf að vera á netinu"
   },
   "shortcuts": {
     "title": "Lyklaborðsflýtilyklar",

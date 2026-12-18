@@ -283,6 +283,15 @@
             </button>
             <CallSettingsDropdown v-if="showGroupCallSettings" :pos="groupCallSettingsPos" @close="showGroupCallSettings = false" />
           </div>
+          <!-- Meeting with guests — a LiveKit room the host can open alone, then share a guest link -->
+          <button class="add-member-btn meeting-btn-header" :aria-label="$t('call.meeting')" :title="$t('call.meeting_hint')" @click="startMeeting">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </button>
           <!-- Add member button for group chats -->
           <button v-if="activeConv.is_group" class="add-member-btn" @click="showAddMember = !showAddMember" :aria-label="$t('customer.add_member')" title="Add member">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
@@ -639,6 +648,22 @@ function initiateGroupCall(wantVideo = true) {
     avatar: getAvatar(m.user) || '',
   }))
   void _joinGroupCall(c.id, convDisplayName(c), profiles, wantVideo)
+}
+
+/**
+ * Open a LiveKit room for this conversation right away — also in a 1:1 chat and
+ * without anyone else being online — and offer the guest link, so you can meet
+ * someone who has no account. Members can still join with the invite button.
+ */
+function startMeeting() {
+  const c = activeConv.value
+  if (!c) return
+  const profiles = (c.members || []).map((m) => ({
+    identity: m.user_id,
+    name: m.user?.display_name || m.user?.username || '',
+    avatar: getAvatar(m.user) || '',
+  }))
+  void _joinGroupCall(c.id, convDisplayName(c), profiles, true, { openGuestMenu: true })
 }
 
 const showGroupCallBanner = computed(() => {

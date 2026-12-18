@@ -1491,7 +1491,9 @@
     "guest_link_failed": "Impossible de créer le lien invité",
     "guest_badge": "Invité",
     "guest_allow_chat": "Autoriser cet invité à utiliser le chat de l’appel",
-    "guest_copy": "Copier le lien"
+    "guest_copy": "Copier le lien",
+    "meeting": "Démarrer une réunion avec des invités",
+    "meeting_hint": "Démarrer un appel et inviter des invités par lien — personne d’autre n’a besoin d’être en ligne"
   },
   "shortcuts": {
     "title": "Raccourcis clavier",

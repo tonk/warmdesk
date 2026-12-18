@@ -902,7 +902,13 @@ Guests are always shown with a *Guest* badge, also when they type the name of a 
 With chat allowed, messages between the guest and the members appear in the call chat sidebar; they are not stored and are gone when the call ends.
 Create one link per guest, so you can decide per person whether they may chat.
 
-NOTE: Guest links work in group conversations, which use LiveKit. A 1:1 call uses a direct peer-to-peer connection and cannot take a guest; invite a third person or use a group conversation instead.
+===== Meeting with guests
+
+To meet someone who has no account, click the *Start a meeting with guests* button (two people icon) in the header of any conversation, also a 1:1 one.
+The call opens at once — nobody else has to be online — and the guest-link popover opens by itself, so you can copy the link and send it.
+Colleagues can still join with the invite button.
+
+NOTE: A normal 1:1 call uses a direct peer-to-peer connection and cannot take a guest. The meeting button opens a LiveKit room instead, which can.
 
 === Teams tab
 
