@@ -8,11 +8,11 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.56.0)
+## Latest release (v0.57.0)
 
-- **MFA required means required** — users without an authenticator app are kept in *Settings → Security* until they set one up, and MFA can't be switched off while the admin requires it.
-- **Security fixes** — password-reset links only use a trusted host, avatar and logo changes no longer delete other people's files, and webhook payloads are capped.
-- **Company details private** — bank details, VAT/CoC numbers and address are no longer in the public settings endpoint.
+- **Signed git webhooks** — new GitHub, GitLab and Gitea/Forgejo webhooks get a secret of their own, and unsigned requests are refused.
+- **No more duplicate mail tickets** — mails without a Message-ID and replies left in the inbox are imported once.
+- **Sturdier ticket changes** — status changes, approvals and SLA escalations are saved in one transaction.
 
 ## Experiment
 
@@ -252,6 +252,8 @@ contains a card reference (e.g. `PRJ-42`) creates a link visible in the card
 detail. Events also post formatted messages to the project chat.
 
 Setup: **Project Settings → Webhooks → Create Webhook** and choose the platform.
+Each git webhook gets a URL token and a separate signing secret, both shown
+once; enter the secret on the git platform — unsigned requests are refused.
 Full instructions in [docs/api.md](docs/api.md#4-git-platform-webhooks).
 
 ## Project Migration

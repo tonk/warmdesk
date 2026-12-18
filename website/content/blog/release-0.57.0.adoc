@@ -1,0 +1,42 @@
+---
+title: "v0.57.0: signed git webhooks and sturdier tickets"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "Git webhooks get a signing secret of their own, incoming mail is never imported twice, and ticket changes are saved in one transaction."
+draft: false
+---
+:doctype: article
+:icons!:
+
+This release closes the remaining medium findings of the backend security review.
+
+== Added
+
+=== Signed git webhooks
+
+A git webhook used to be protected only by the token in its URL; a signature, if the git platform sent one, was made with that same token. Anyone who saw the URL — in a proxy log, a CI configuration or a screenshot — could post events.
+
+A new Gitea/Forgejo, GitHub or GitLab webhook now gets a *secret* next to its token, both shown once in *Project Settings → Webhooks*. Enter the secret as the webhook secret on the git platform; requests without a valid signature are refused. The setup instructions on the Webhooks page show where it goes for each platform.
+
+Existing git webhooks keep working as before. *Regenerate* gives one a secret; after that, enter both the new URL and the secret on the git platform. The Ansible `webhook` module returns the secret as `secret`.
+
+=== Only owner kept
+
+When an administrator removes a user from projects in *Edit User*, a project in which that user is the only owner is no longer left without an owner: the user stays in it and a warning says so.
+
+== Fixed
+
+* *Incoming mail is imported once.* A mail without a Message-ID used to become a new ticket on every poll, and on mail servers without `MOVE` a reply that stayed in the inbox was added to its ticket again and again. Every handled mail is now recorded, and later polls only fetch the headers of mails already handled.
+* *Passkeys follow `base_url`.* The passkey relying party came from the browser's `Origin` header; it now follows `base_url` when set, and otherwise accepts only the server's own host and `allowed_origins`.
+* *Ticket changes are saved in one go.* Status changes, approval decisions, SLA warnings and escalations and auto-close are transactions, so a database error no longer leaves half a change behind. Two approvers deciding at the same time settle the round once.
+* *Deleted project names.* A new project with the name of a deleted one gets the next free address and key instead of a database error.
+* *Broken configuration.* A `warmdesk.yaml` that cannot be parsed now stops the server with the error, instead of silently starting on the defaults.
+* *Logo paths.* Logo URLs containing `../` are refused.
+
+== Upgrade
+
+Nothing to migrate: the new table and column are added automatically on the next start.
+
+* Check that `warmdesk.yaml` is valid before upgrading — a file that cannot be parsed now stops the server.
+* To protect an existing git webhook with a secret, regenerate it and enter the new URL and secret on the git platform.
+* Passkeys: with `base_url` set, passkeys work on that address only. Users who reach WarmDesk on another address sign in there with their password.

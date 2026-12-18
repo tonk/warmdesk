@@ -1005,3 +1005,12 @@ Create an application that has all these features and requirements
 - Only delete an old avatar or logo file when nothing else refers to it
 - Cap Gitea, GitHub and GitLab webhook payloads at 5 MB
 - Remove the company address, VAT/CoC numbers, bank details and invoice defaults from the public settings endpoint
+- Give git webhooks a signing secret separate from the URL token and refuse unsigned requests to webhooks that have one
+- Return the webhook signing secret from the Ansible webhook module
+- Record every handled incoming mail so mails without a Message-ID and replies left in the inbox are imported once
+- Use base_url as the passkey relying party and refuse untrusted origins
+- Save ticket status changes, approval decisions, SLA escalations and auto-close in one transaction
+- Keep a user in projects they alone own when an administrator removes their project memberships
+- Skip the addresses and keys of deleted projects when naming a new project
+- Refuse to start on a warmdesk.yaml that cannot be parsed
+- Refuse logo URLs that point outside the upload directory

@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.57.0 — 2026-12-18
+
+### Added
+- **Signing secret for git webhooks** — a new Gitea/Forgejo, GitHub or GitLab webhook now gets a secret next to its URL token, shown once in *Project Settings → Webhooks*. Enter it as the webhook secret on the git platform: requests without a valid signature are refused, so knowing the webhook URL is no longer enough to post events. Existing git webhooks keep working without a signature until you regenerate their token, which also gives them a secret. The Ansible `webhook` module returns the secret as `secret`.
+- **Warning when removing a project's only owner** — when an administrator removes a user from projects in *Edit User*, projects in which that user is the only owner are kept, and a warning says so; previously such a project was left without an owner.
+
+### Fixed
+- **Duplicate tickets from incoming mail** — a mail without a Message-ID became a new ticket on every poll, and on mail servers without `MOVE` a reply that stayed in the inbox was added to its ticket again on every poll. Every handled mail is now recorded, and polls only fetch the headers of mails that were already handled.
+- **Passkeys and `base_url`** — the passkey relying party was taken from the browser's `Origin` header. It now follows `base_url` when that is set; without it, only the server's own host and `allowed_origins` are accepted.
+- **Ticket changes that were half saved** — status changes, approval decisions, SLA warnings and escalations and auto-close are now saved in one transaction, so a database error no longer leaves, for example, a status change without its history entry. When two approvers decide at the same time, the approval round is settled and announced only once. Marking a ticket as spam reports an error instead of failing silently.
+- **New project with the name of a deleted one** — creating a project with the same name as a deleted project failed with a database error; it now gets the next free address and key (e.g. `alpha-2`, `ALP2`).
+- **Broken `warmdesk.yaml` was ignored** — a configuration file that could not be parsed was skipped with a warning, so the server started on its defaults (without TLS, `trusted_proxies` or the configured database). The server now refuses to start and names the error.
+- **Logo paths** — customer and company logo URLs containing `../` are refused, both when saved and when a PDF reads the logo.
+
 ## v0.56.0 — 2026-12-18
 
 ### Added
