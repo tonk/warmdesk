@@ -1485,7 +1485,13 @@
     "pop_out_window": "Losa í fljótandi glugga",
     "restore_fullscreen": "Fara aftur í fullan skjá",
     "move_window": "Færa glugga",
-    "resize_window": "Breyta stærð glugga"
+    "resize_window": "Breyta stærð glugga",
+    "guest_link": "Afrita gestatengil",
+    "guest_link_copied": "Gestatengill afritaður — gildir í 24 klukkustundir",
+    "guest_link_failed": "Ekki tókst að búa til gestatengil",
+    "guest_badge": "Gestur",
+    "guest_allow_chat": "Leyfa þessum gesti að nota spjall símtalsins",
+    "guest_copy": "Afrita tengil"
   },
   "shortcuts": {
     "title": "Lyklaborðsflýtilyklar",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Ferða-PDF",
     "pdf_content_year": "Aðeins ársyfirlit",
     "pdf_content_months": "Ársyfirlit og hver mánuður eftir dögum"
+  },
+  "guestCall": {
+    "title": "Taka þátt í símtali",
+    "intro": "Þér hefur verið boðið í símtal. Sláðu inn nafnið þitt til að taka þátt.",
+    "joining": "Þú ert að taka þátt í „{name}“. Sláðu inn nafnið þitt til að taka þátt.",
+    "name_label": "Nafnið þitt",
+    "join": "Taka þátt",
+    "rejoin": "Taka þátt aftur",
+    "invalid": "Þessi tengill er ógildur eða útrunninn.",
+    "unavailable": "Símtöl eru ekki í boði á þessum netþjóni.",
+    "connect_failed": "Ekki tókst að tengjast símtalinu.",
+    "left": "Þú hefur yfirgefið símtalið.",
+    "chat": "Spjall",
+    "you": "Þú",
+    "chat_message": "Skilaboð",
+    "send": "Senda"
   }
 }

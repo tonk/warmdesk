@@ -422,6 +422,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.DirectMessage{},
 		&models.Conversation{},
 		&models.ConversationMember{},
+		&models.CallGuestLink{},
 		&models.ConversationMessage{},
 		&models.SystemSetting{},
 		&models.StarredProject{},

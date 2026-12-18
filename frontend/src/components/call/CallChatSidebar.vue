@@ -12,8 +12,12 @@
     <div class="call-chat-msgs" ref="msgsEl">
       <div v-if="loading" class="call-chat-loading">{{ $t('common.loading') }}</div>
       <template v-else>
-        <div v-for="msg in messages" :key="msg.id" :class="['cc-row', { 'cc-own': msg.sender_id === auth.user?.id }]">
-          <div class="cc-bubble">
+        <div v-for="msg in rows" :key="msg.id" :class="['cc-row', { 'cc-own': !msg.guest && msg.sender_id === auth.user?.id }]">
+          <div v-if="msg.guest" class="cc-bubble cc-guest">
+            <span class="cc-name">{{ msg.name }}</span>
+            <div class="cc-body">{{ msg.body }}</div>
+          </div>
+          <div v-else class="cc-bubble">
             <span v-if="msg.sender_id !== auth.user?.id" class="cc-name">{{ msg.sender?.display_name || msg.sender?.username }}</span>
             <div v-if="msg.is_deleted" class="cc-deleted">{{ $t('chat.deleted') }}</div>
             <div v-else class="cc-body" v-html="renderMarkdown(msg.body)"></div>
@@ -48,11 +52,12 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { messagesApi } from '@/api/messages'
 import { renderMarkdown } from '@/composables/useCardRef'
 import { useCallChatPanel } from '@/composables/useCallChatPanel'
+import { useLiveKitGroupCall } from '@/composables/useLiveKitGroupCall'
 
 const props = defineProps({
   conversationId: { type: Number, required: true },
@@ -65,6 +70,16 @@ const emit = defineEmits(['close'])
 const { callChatWidth, setCallChatWidth } = useCallChatPanel()
 const auth = useAuthStore()
 const messages = ref([])
+const { guestChat, sendToGuests } = useLiveKitGroupCall()
+
+// Conversation messages plus the (ephemeral) messages of guests in the running call, by time.
+const rows = computed(() => {
+  if (!guestChat.length) return messages.value
+  const guests = guestChat.map((g) => ({ ...g, guest: true, _t: g.ts }))
+  const members = messages.value.map((m) => ({ ...m, _t: Date.parse(m.created_at) || 0 }))
+  return [...members, ...guests].sort((a, b) => a._t - b._t)
+})
+watch(() => guestChat.length, () => nextTick(scrollBottom))
 const loading = ref(true)
 const draft = ref('')
 const sending = ref(false)
@@ -106,6 +121,7 @@ async function send() {
   try {
     const { data } = await messagesApi.sendConvMessage(props.conversationId, { body })
     if (data) messages.value.push(data)
+    void sendToGuests(body, auth.user?.display_name || auth.user?.username)
     draft.value = ''
     nextTick(scrollBottom)
   } catch {
@@ -165,6 +181,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.cc-guest { border-left: 3px solid var(--color-primary); }
 .call-chat-sidebar {
   display: flex;
   flex-direction: column;

@@ -104,6 +104,7 @@ var jobs = []tableOps{
 	opsFor[models.DirectMessage](),
 	opsFor[models.Conversation](),
 	opsFor[models.ConversationMember](),
+	opsFor[models.CallGuestLink](),
 	opsFor[models.ConversationMessage](),
 	opsFor[models.SystemSetting](),
 	opsFor[models.StarredProject](),

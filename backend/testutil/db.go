@@ -49,6 +49,7 @@ func allModels() []interface{} {
 		&models.DirectMessage{},
 		&models.Conversation{},
 		&models.ConversationMember{},
+		&models.CallGuestLink{},
 		&models.ConversationMessage{},
 		&models.SystemSetting{},
 		&models.StarredProject{},

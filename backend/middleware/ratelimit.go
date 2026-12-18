@@ -80,6 +80,9 @@ var (
 	// 200 proxy fetches per 10 minutes — generous for an initial page load with
 	// many avatars, but prevents unauthenticated bandwidth abuse.
 	mediaProxyLimiter = newRateLimiter(200, 10*time.Minute)
+	// 30 guest-call info/join requests per 15 minutes per IP — a guest link is
+	// unauthenticated, so token guessing and join spam are throttled.
+	guestCallLimiter = newRateLimiter(30, 15*time.Minute)
 	// 60 messages per minute per IP — prevents chat/conversation message flooding.
 	messageLimiter = newRateLimiter(60, time.Minute)
 )
@@ -110,3 +113,4 @@ func RegisterRateLimit() gin.HandlerFunc   { return rateLimit(registerLimiter) }
 func ResetRateLimit() gin.HandlerFunc      { return rateLimit(resetLimiter) }
 func MediaProxyRateLimit() gin.HandlerFunc { return rateLimit(mediaProxyLimiter) }
 func MessageRateLimit() gin.HandlerFunc    { return rateLimit(messageLimiter) }
+func GuestCallRateLimit() gin.HandlerFunc { return rateLimit(guestCallLimiter) }

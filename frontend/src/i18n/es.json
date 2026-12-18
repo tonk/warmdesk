@@ -1485,7 +1485,13 @@
     "pop_out_window": "Separar en ventana flotante",
     "restore_fullscreen": "Restaurar a pantalla completa",
     "move_window": "Mover ventana",
-    "resize_window": "Cambiar tamaño de la ventana"
+    "resize_window": "Cambiar tamaño de la ventana",
+    "guest_link": "Copiar enlace de invitado",
+    "guest_link_copied": "Enlace de invitado copiado — válido durante 24 horas",
+    "guest_link_failed": "No se pudo crear el enlace de invitado",
+    "guest_badge": "Invitado",
+    "guest_allow_chat": "Permitir a este invitado usar el chat de la llamada",
+    "guest_copy": "Copiar enlace"
   },
   "shortcuts": {
     "title": "Atajos de teclado",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "PDF de viajes",
     "pdf_content_year": "Solo el resumen anual",
     "pdf_content_months": "Resumen anual y cada mes por día"
+  },
+  "guestCall": {
+    "title": "Unirse a la llamada",
+    "intro": "Te han invitado a una llamada. Escribe tu nombre para unirte.",
+    "joining": "Te unes a «{name}». Escribe tu nombre para unirte.",
+    "name_label": "Tu nombre",
+    "join": "Unirse",
+    "rejoin": "Volver a unirse",
+    "invalid": "Este enlace no es válido o ha caducado.",
+    "unavailable": "Las llamadas no están disponibles en este servidor.",
+    "connect_failed": "No se pudo conectar con la llamada.",
+    "left": "Has salido de la llamada.",
+    "chat": "Chat",
+    "you": "Tú",
+    "chat_message": "Mensaje",
+    "send": "Enviar"
   }
 }

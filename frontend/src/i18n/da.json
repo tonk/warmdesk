@@ -1485,7 +1485,13 @@
     "pop_out_window": "Flyt til flydende vindue",
     "restore_fullscreen": "Gendan til fuld skærm",
     "move_window": "Flyt vindue",
-    "resize_window": "Skift vinduesstørrelse"
+    "resize_window": "Skift vinduesstørrelse",
+    "guest_link": "Kopiér gæstelink",
+    "guest_link_copied": "Gæstelink kopieret — gyldigt i 24 timer",
+    "guest_link_failed": "Gæstelinket kunne ikke oprettes",
+    "guest_badge": "Gæst",
+    "guest_allow_chat": "Tillad denne gæst at bruge opkaldschatten",
+    "guest_copy": "Kopiér link"
   },
   "shortcuts": {
     "title": "Tastaturgenveje",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Rejse-PDF",
     "pdf_content_year": "Kun årsoversigten",
     "pdf_content_months": "Årsoversigt og hver måned pr. dag"
+  },
+  "guestCall": {
+    "title": "Deltag i opkald",
+    "intro": "Du er inviteret til et opkald. Skriv dit navn for at deltage.",
+    "joining": "Du deltager i “{name}”. Skriv dit navn for at deltage.",
+    "name_label": "Dit navn",
+    "join": "Deltag",
+    "rejoin": "Deltag igen",
+    "invalid": "Dette link er ugyldigt eller udløbet.",
+    "unavailable": "Opkald er ikke tilgængelige på denne server.",
+    "connect_failed": "Kunne ikke oprette forbindelse til opkaldet.",
+    "left": "Du har forladt opkaldet.",
+    "chat": "Chat",
+    "you": "Dig",
+    "chat_message": "Besked",
+    "send": "Send"
   }
 }

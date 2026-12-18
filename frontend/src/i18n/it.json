@@ -1485,7 +1485,13 @@
     "pop_out_window": "Sgancia in finestra flottante",
     "restore_fullscreen": "Ripristina schermo intero",
     "move_window": "Sposta finestra",
-    "resize_window": "Ridimensiona finestra"
+    "resize_window": "Ridimensiona finestra",
+    "guest_link": "Copia link ospite",
+    "guest_link_copied": "Link ospite copiato — valido per 24 ore",
+    "guest_link_failed": "Impossibile creare il link ospite",
+    "guest_badge": "Ospite",
+    "guest_allow_chat": "Consenti a questo ospite di usare la chat della chiamata",
+    "guest_copy": "Copia link"
   },
   "shortcuts": {
     "title": "Scorciatoie da tastiera",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "PDF delle trasferte",
     "pdf_content_year": "Solo il riepilogo annuale",
     "pdf_content_months": "Riepilogo annuale e ogni mese per giorno"
+  },
+  "guestCall": {
+    "title": "Partecipa alla chiamata",
+    "intro": "Sei stato invitato a una chiamata. Inserisci il tuo nome per partecipare.",
+    "joining": "Stai partecipando a “{name}”. Inserisci il tuo nome per partecipare.",
+    "name_label": "Il tuo nome",
+    "join": "Partecipa",
+    "rejoin": "Partecipa di nuovo",
+    "invalid": "Questo link non è valido o è scaduto.",
+    "unavailable": "Le chiamate non sono disponibili su questo server.",
+    "connect_failed": "Impossibile connettersi alla chiamata.",
+    "left": "Hai lasciato la chiamata.",
+    "chat": "Chat",
+    "you": "Tu",
+    "chat_message": "Messaggio",
+    "send": "Invia"
   }
 }

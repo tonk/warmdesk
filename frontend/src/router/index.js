@@ -11,6 +11,7 @@ const routes = [
   { path: '/register', name: 'register', component: lazyWithReload(() => import('@/views/RegisterView.vue')), meta: { public: true } },
   { path: '/forgot-password', name: 'forgot-password', component: lazyWithReload(() => import('@/views/ForgotPasswordView.vue')), meta: { public: true } },
   { path: '/reset-password', name: 'reset-password', component: lazyWithReload(() => import('@/views/ResetPasswordView.vue')), meta: { public: true } },
+  { path: '/guest-call/:token', name: 'guest-call', component: lazyWithReload(() => import('@/views/GuestCallView.vue')), meta: { public: true } },
   { path: '/', name: 'dashboard', component: lazyWithReload(() => import('@/views/DashboardView.vue')) },
   { path: '/projects/:slug', name: 'board', component: lazyWithReload(() => import('@/views/BoardView.vue')), meta: { boardOnly: true } },
   { path: '/projects/:slug/settings', name: 'project-settings', component: lazyWithReload(() => import('@/views/ProjectSettingsView.vue')), meta: { boardOnly: true } },

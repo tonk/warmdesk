@@ -1485,7 +1485,13 @@
     "pop_out_window": "Flytta till flytande fönster",
     "restore_fullscreen": "Återställ till helskärm",
     "move_window": "Flytta fönster",
-    "resize_window": "Ändra fönsterstorlek"
+    "resize_window": "Ändra fönsterstorlek",
+    "guest_link": "Kopiera gästlänk",
+    "guest_link_copied": "Gästlänk kopierad — giltig i 24 timmar",
+    "guest_link_failed": "Det gick inte att skapa gästlänken",
+    "guest_badge": "Gäst",
+    "guest_allow_chat": "Tillåt den här gästen att använda samtalschatten",
+    "guest_copy": "Kopiera länk"
   },
   "shortcuts": {
     "title": "Tangentbordsgenvägar",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Rese-PDF",
     "pdf_content_year": "Endast årsöversikten",
     "pdf_content_months": "Årsöversikt och varje månad per dag"
+  },
+  "guestCall": {
+    "title": "Gå med i samtalet",
+    "intro": "Du har blivit inbjuden till ett samtal. Ange ditt namn för att gå med.",
+    "joining": "Du går med i ”{name}”. Ange ditt namn för att gå med.",
+    "name_label": "Ditt namn",
+    "join": "Gå med",
+    "rejoin": "Gå med igen",
+    "invalid": "Länken är ogiltig eller har gått ut.",
+    "unavailable": "Samtal är inte tillgängliga på den här servern.",
+    "connect_failed": "Det gick inte att ansluta till samtalet.",
+    "left": "Du har lämnat samtalet.",
+    "chat": "Chatt",
+    "you": "Du",
+    "chat_message": "Meddelande",
+    "send": "Skicka"
   }
 }

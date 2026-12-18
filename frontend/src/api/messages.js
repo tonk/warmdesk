@@ -22,4 +22,13 @@ export const messagesApi = {
   toggleConvReaction: (convId, msgId, emoji) => client.post(`/conversations/${convId}/messages/${msgId}/reactions`, { emoji }),
   /** LiveKit room token for group video (503 if not configured on server). */
   getLiveKitToken: (convId) => client.get(`/conversations/${convId}/livekit-token`),
+  /** Create a call guest link (the plaintext URL is only returned here). */
+  createGuestLink: (convId, expiresInHours = 24, allowChat = false) =>
+    client.post(`/conversations/${convId}/guest-links`, { expires_in_hours: expiresInHours, allow_chat: allowChat }),
+}
+
+/** Public endpoints behind a call guest link — no account needed. */
+export const guestCallApi = {
+  info: (token) => client.get(`/guest/call/${token}`),
+  join: (token, name) => client.post(`/guest/call/${token}/join`, { name }),
 }

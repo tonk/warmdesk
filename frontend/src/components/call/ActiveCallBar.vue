@@ -98,6 +98,21 @@
               <line x1="23" y1="11" x2="17" y2="11"/>
             </svg>
           </button>
+          <span class="guest-link-wrap">
+            <button class="vc-btn guest-link-btn" :aria-label="$t('call.guest_link')" :title="$t('call.guest_link')" aria-haspopup="dialog" :aria-expanded="showGuestMenu" @click.stop="showGuestMenu = !showGuestMenu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </button>
+            <div v-if="showGuestMenu" class="guest-link-menu" role="dialog" :aria-label="$t('call.guest_link')" @click.stop @keydown.esc.stop="showGuestMenu = false">
+              <label class="guest-link-opt">
+                <input type="checkbox" v-model="guestAllowChat" />
+                <span>{{ $t('call.guest_allow_chat') }}</span>
+              </label>
+              <button type="button" class="btn btn-primary btn-sm" :disabled="guestLinkBusy" @click="copyGuestLink">{{ $t('call.guest_copy') }}</button>
+            </div>
+          </span>
           <button
             :class="['vc-btn', { active: lkState.isScreenSharing }]"
             :aria-label="lkState.isScreenSharing ? $t('call.stop_share') : $t('call.share_screen')"
@@ -489,6 +504,42 @@ async function openInvitePicker() {
   inviteSearch.value = ''
   await _loadUsers()
   showInvitePicker.value = true
+}
+
+// Create a guest link for the running group call and put it on the clipboard.
+const showGuestMenu = ref(false)
+const guestAllowChat = ref(false)
+const guestLinkBusy = ref(false)
+
+async function copyGuestLink() {
+  if (!lkState.convId || guestLinkBusy.value) return
+  guestLinkBusy.value = true
+  try {
+    await _copyGuestLink()
+  } finally {
+    guestLinkBusy.value = false
+    showGuestMenu.value = false
+    guestAllowChat.value = false // chat is opt-in for every link
+  }
+}
+
+async function _copyGuestLink() {
+  let url
+  try {
+    const res = await messagesApi.createGuestLink(lkState.convId, 24, guestAllowChat.value)
+    url = res.data?.url
+  } catch {
+    ui.error(t('call.guest_link_failed'))
+    return
+  }
+  if (!url) { ui.error(t('call.guest_link_failed')); return }
+  try {
+    await navigator.clipboard.writeText(url)
+    ui.success(t('call.guest_link_copied'))
+  } catch {
+    // Clipboard blocked (e.g. insecure context): let the user copy it by hand.
+    window.prompt(t('call.guest_link'), url)
+  }
 }
 
 // Called from the WebRTC 1:1 video/audio overlay — will upgrade to LiveKit
@@ -1222,4 +1273,12 @@ onUnmounted(() => {
   left: 50%;
   transform: translateX(-50%);
 }
+.guest-link-wrap { position: relative; display: inline-flex; }
+.guest-link-menu {
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  z-index: 10; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
+  min-width: 210px; border-radius: 10px; background: #1f2937; color: #fff;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.45); font-size: 13px;
+}
+.guest-link-opt { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 </style>

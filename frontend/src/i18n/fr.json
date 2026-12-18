@@ -1485,7 +1485,13 @@
     "pop_out_window": "Détacher dans une fenêtre flottante",
     "restore_fullscreen": "Revenir au plein écran",
     "move_window": "Déplacer la fenêtre",
-    "resize_window": "Redimensionner la fenêtre"
+    "resize_window": "Redimensionner la fenêtre",
+    "guest_link": "Copier le lien invité",
+    "guest_link_copied": "Lien invité copié — valable 24 heures",
+    "guest_link_failed": "Impossible de créer le lien invité",
+    "guest_badge": "Invité",
+    "guest_allow_chat": "Autoriser cet invité à utiliser le chat de l’appel",
+    "guest_copy": "Copier le lien"
   },
   "shortcuts": {
     "title": "Raccourcis clavier",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "PDF des déplacements",
     "pdf_content_year": "Uniquement l'aperçu annuel",
     "pdf_content_months": "Aperçu annuel et chaque mois par jour"
+  },
+  "guestCall": {
+    "title": "Rejoindre l’appel",
+    "intro": "Vous êtes invité à un appel. Saisissez votre nom pour le rejoindre.",
+    "joining": "Vous rejoignez « {name} ». Saisissez votre nom pour participer.",
+    "name_label": "Votre nom",
+    "join": "Rejoindre",
+    "rejoin": "Rejoindre à nouveau",
+    "invalid": "Ce lien est invalide ou a expiré.",
+    "unavailable": "Les appels ne sont pas disponibles sur ce serveur.",
+    "connect_failed": "Impossible de se connecter à l’appel.",
+    "left": "Vous avez quitté l’appel.",
+    "chat": "Chat",
+    "you": "Vous",
+    "chat_message": "Message",
+    "send": "Envoyer"
   }
 }

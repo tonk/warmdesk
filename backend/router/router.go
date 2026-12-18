@@ -58,6 +58,10 @@ func Setup(authSvc *services.AuthService, allowedOrigins string, webFS fs.FS, ap
 	v1.GET("/system/settings", handlers.GetSystemSettings)
 	v1.GET("/media/proxy", middleware.MediaProxyRateLimit(), handlers.ProxyImage) // no auth — img tags can't send Bearer tokens
 
+	// Guest call links (public — the unguessable token is the credential)
+	v1.GET("/guest/call/:token", middleware.GuestCallRateLimit(), handlers.GetCallGuestInfo)
+	v1.POST("/guest/call/:token/join", middleware.GuestCallRateLimit(), handlers.JoinCallAsGuest)
+
 	// Auth routes (public)
 	auth := v1.Group("/auth")
 	{
@@ -518,6 +522,9 @@ func Setup(authSvc *services.AuthService, allowedOrigins string, webFS fs.FS, ap
 				convs.POST("/:id/avatar", handlers.UploadConversationAvatar)
 				convs.POST("/:id/messages/:msgId/reactions", handlers.ToggleConvReaction)
 				convs.GET("/:id/livekit-token", handlers.GetLiveKitToken)
+				convs.POST("/:id/guest-links", handlers.CreateCallGuestLink)
+				convs.GET("/:id/guest-links", handlers.ListCallGuestLinks)
+				convs.DELETE("/:id/guest-links/:linkId", handlers.RevokeCallGuestLink)
 			}
 
 			// Open cards assigned to the current user, across all projects

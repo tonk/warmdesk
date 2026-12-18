@@ -1485,7 +1485,13 @@
     "pop_out_window": "Irrota kelluvaan ikkunaan",
     "restore_fullscreen": "Palauta koko näyttöön",
     "move_window": "Siirrä ikkunaa",
-    "resize_window": "Muuta ikkunan kokoa"
+    "resize_window": "Muuta ikkunan kokoa",
+    "guest_link": "Kopioi vierailijalinkki",
+    "guest_link_copied": "Vierailijalinkki kopioitu — voimassa 24 tuntia",
+    "guest_link_failed": "Vierailijalinkin luonti epäonnistui",
+    "guest_badge": "Vieras",
+    "guest_allow_chat": "Salli tämän vieraan käyttää puhelun chattia",
+    "guest_copy": "Kopioi linkki"
   },
   "shortcuts": {
     "title": "Pikanäppäimet",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Matka-PDF",
     "pdf_content_year": "Vain vuosikatsaus",
     "pdf_content_months": "Vuosikatsaus ja jokainen kuukausi päivittäin"
+  },
+  "guestCall": {
+    "title": "Liity puheluun",
+    "intro": "Sinut on kutsuttu puheluun. Kirjoita nimesi liittyäksesi.",
+    "joining": "Liityt puheluun ”{name}”. Kirjoita nimesi liittyäksesi.",
+    "name_label": "Nimesi",
+    "join": "Liity",
+    "rejoin": "Liity uudelleen",
+    "invalid": "Linkki on virheellinen tai vanhentunut.",
+    "unavailable": "Puhelut eivät ole käytettävissä tällä palvelimella.",
+    "connect_failed": "Puheluun ei saatu yhteyttä.",
+    "left": "Olet poistunut puhelusta.",
+    "chat": "Chat",
+    "you": "Sinä",
+    "chat_message": "Viesti",
+    "send": "Lähetä"
   }
 }

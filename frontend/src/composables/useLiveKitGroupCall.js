@@ -12,6 +12,7 @@ import { setLiveKitCallActive } from './callsGate'
 import { isWebRTCCallBusy } from './useWebRTCCall'
 import { useUIStore } from '@/stores/ui'
 import { i18n } from '@/i18n'
+import { decorateGuestNames } from '@/utils/callGuestLabels'
 
 /** Loaded on first group join; keeps initial bundle small. */
 let _lkMod = null
@@ -47,6 +48,18 @@ function _send(msg) { if (_sendFn) _sendFn(msg) }
 let _room = null
 
 const _tiles = reactive([])
+
+/**
+ * In-call chat with guests (LiveKit data channel, not persisted). Only messages
+ * from `guest-…` identities are accepted — LiveKit sets the sender identity, so a
+ * guest can't pass itself off as a member.
+ */
+const GUEST_CHAT_TOPIC = 'guest-chat'
+const MEMBER_CHAT_TOPIC = 'member-chat'
+const _guestChat = reactive([])
+let _guestChatSeq = 0
+const _dec = new TextDecoder()
+const _enc = new TextEncoder()
 let _profilesByIdentity = {}
 
 function _lkAudioOptions() {
@@ -84,6 +97,7 @@ function _pushParticipantTiles(participant, isLocal) {
   _tiles.push({
     sid: `${sidPrefix}-cam`,
     identity: participant.identity,
+    joinedAt: participant.joinedAt ? participant.joinedAt.getTime() : 0,
     name,
     avatar,
     videoTrack: camTrack,
@@ -98,6 +112,7 @@ function _pushParticipantTiles(participant, isLocal) {
     _tiles.push({
       sid: `${sidPrefix}-scr`,
       identity: participant.identity,
+      joinedAt: participant.joinedAt ? participant.joinedAt.getTime() : 0,
       name,
       avatar,
       videoTrack: scTrack,
@@ -117,6 +132,7 @@ function _syncTiles() {
     String(a.identity).localeCompare(String(b.identity))
   )
   for (const p of remotes) _pushParticipantTiles(p, false)
+  decorateGuestNames(_tiles, i18n.global.t('call.guest_badge'))
 }
 
 function _wireRoom(room, RoomEvent) {
@@ -133,6 +149,22 @@ function _wireRoom(room, RoomEvent) {
     .on(RoomEvent.LocalTrackUnpublished, bump)
     .on(RoomEvent.TrackMuted, bump)
     .on(RoomEvent.TrackUnmuted, bump)
+    .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+      if (topic !== GUEST_CHAT_TOPIC) return
+      if (!participant || !String(participant.identity).startsWith('guest-')) return
+      let body = ''
+      try { body = String(JSON.parse(_dec.decode(payload)).body || '').trim() } catch { return }
+      if (!body) return
+      _guestChat.push({
+        id: `g${++_guestChatSeq}`,
+        // Same (numbered, badged) label the guest has on its tile.
+        name: _tiles.find((t) => t.identity === participant.identity)?.name
+          || `${participant.name || ''} · ${i18n.global.t('call.guest_badge')}`.trim(),
+        body: body.slice(0, 2000),
+        ts: Date.now(),
+      })
+      if (_guestChat.length > 200) _guestChat.splice(0, _guestChat.length - 200)
+    })
     .on(RoomEvent.Disconnected, () => {
       void leaveGroupCall()
     })
@@ -154,6 +186,7 @@ async function _disconnectRoom() {
 }
 
 function _clearToIdle() {
+  _guestChat.splice(0, _guestChat.length)
   _s.phase = 'idle'
   _s.convId = null
   _s.title = ''
@@ -298,6 +331,20 @@ async function toggleScreenShare() {
   _syncTiles()
 }
 
+/**
+ * Relay a chat message to the guests in the running call (they cannot see the
+ * conversation itself). No-op when not in a LiveKit call.
+ */
+async function sendToGuests(body, fromName) {
+  if (!_room || _s.phase !== 'active') return
+  try {
+    await _room.localParticipant.publishData(
+      _enc.encode(JSON.stringify({ body, from: fromName || '' })),
+      { reliable: true, topic: MEMBER_CHAT_TOPIC },
+    )
+  } catch {}
+}
+
 /** Send a call.group_invite for the given user IDs via the personal WebSocket. */
 function inviteUsers(toUserIds) {
   if (!_s.convId || !toUserIds?.length) return
@@ -350,6 +397,8 @@ export function useLiveKitGroupCall() {
     state: readonly(_s),
     tiles: readonly(_tiles),
     invite: readonly(_invite),
+    guestChat: readonly(_guestChat),
+    sendToGuests,
     setSendFn,
     joinGroupCall,
     leaveGroupCall,

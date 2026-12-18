@@ -1485,7 +1485,13 @@
     "pop_out_window": "Loskoppelen naar zwevend venster",
     "restore_fullscreen": "Terug naar volledig scherm",
     "move_window": "Venster verplaatsen",
-    "resize_window": "Venster van grootte veranderen"
+    "resize_window": "Venster van grootte veranderen",
+    "guest_link": "Gastlink kopiëren",
+    "guest_link_copied": "Gastlink gekopieerd — 24 uur geldig",
+    "guest_link_failed": "Kon de gastlink niet aanmaken",
+    "guest_badge": "Gast",
+    "guest_allow_chat": "Deze gast mag de gespreks-chat gebruiken",
+    "guest_copy": "Link kopiëren"
   },
   "shortcuts": {
     "title": "Sneltoetsen",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Reistijd-PDF",
     "pdf_content_year": "Alleen het jaaroverzicht",
     "pdf_content_months": "Jaaroverzicht en elke maand per dag"
+  },
+  "guestCall": {
+    "title": "Deelnemen aan gesprek",
+    "intro": "Je bent uitgenodigd voor een gesprek. Vul je naam in om deel te nemen.",
+    "joining": "Je neemt deel aan “{name}”. Vul je naam in om deel te nemen.",
+    "name_label": "Je naam",
+    "join": "Deelnemen",
+    "rejoin": "Opnieuw deelnemen",
+    "invalid": "Deze link is ongeldig of verlopen.",
+    "unavailable": "Gesprekken zijn niet beschikbaar op deze server.",
+    "connect_failed": "Kon geen verbinding maken met het gesprek.",
+    "left": "Je hebt het gesprek verlaten.",
+    "chat": "Chat",
+    "you": "Jij",
+    "chat_message": "Bericht",
+    "send": "Verstuur"
   }
 }

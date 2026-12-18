@@ -1485,7 +1485,13 @@
     "pop_out_window": "Destacar em janela flutuante",
     "restore_fullscreen": "Restaurar para ecrã inteiro",
     "move_window": "Mover janela",
-    "resize_window": "Redimensionar janela"
+    "resize_window": "Redimensionar janela",
+    "guest_link": "Copiar link de convidado",
+    "guest_link_copied": "Link de convidado copiado — válido por 24 horas",
+    "guest_link_failed": "Não foi possível criar o link de convidado",
+    "guest_badge": "Convidado",
+    "guest_allow_chat": "Permitir que este convidado use o chat da chamada",
+    "guest_copy": "Copiar link"
   },
   "shortcuts": {
     "title": "Atalhos de teclado",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "PDF das deslocações",
     "pdf_content_year": "Apenas o resumo anual",
     "pdf_content_months": "Resumo anual e cada mês por dia"
+  },
+  "guestCall": {
+    "title": "Entrar na chamada",
+    "intro": "Foi convidado para uma chamada. Introduza o seu nome para entrar.",
+    "joining": "Está a entrar em “{name}”. Introduza o seu nome para entrar.",
+    "name_label": "O seu nome",
+    "join": "Entrar",
+    "rejoin": "Entrar novamente",
+    "invalid": "Este link é inválido ou expirou.",
+    "unavailable": "As chamadas não estão disponíveis neste servidor.",
+    "connect_failed": "Não foi possível ligar à chamada.",
+    "left": "Saiu da chamada.",
+    "chat": "Chat",
+    "you": "Você",
+    "chat_message": "Mensagem",
+    "send": "Enviar"
   }
 }

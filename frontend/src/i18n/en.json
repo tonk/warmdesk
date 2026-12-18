@@ -1654,7 +1654,13 @@
     "pop_out_window": "Pop out to floating window",
     "restore_fullscreen": "Restore to full screen",
     "move_window": "Move window",
-    "resize_window": "Resize window"
+    "resize_window": "Resize window",
+    "guest_link": "Copy guest link",
+    "guest_link_copied": "Guest link copied — valid for 24 hours",
+    "guest_link_failed": "Could not create the guest link",
+    "guest_badge": "Guest",
+    "guest_allow_chat": "Allow this guest to use the call chat",
+    "guest_copy": "Copy link"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",
@@ -3338,5 +3344,21 @@
     "pdf_content_travel": "Travel PDF",
     "pdf_content_year": "Year overview only",
     "pdf_content_months": "Year overview and each month per day"
+  },
+  "guestCall": {
+    "title": "Join call",
+    "intro": "You have been invited to a call. Enter your name to join.",
+    "joining": "You are joining “{name}”. Enter your name to join.",
+    "name_label": "Your name",
+    "join": "Join call",
+    "rejoin": "Rejoin call",
+    "invalid": "This link is invalid or has expired.",
+    "unavailable": "Calls are not available on this server.",
+    "connect_failed": "Could not connect to the call.",
+    "left": "You have left the call.",
+    "chat": "Chat",
+    "you": "You",
+    "chat_message": "Message",
+    "send": "Send"
   }
 }

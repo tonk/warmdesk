@@ -9,7 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/tonk/warmdesk/config"
+	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/middleware"
+	"github.com/tonk/warmdesk/models"
 )
 
 var livekitCfg *config.Config
@@ -28,6 +30,7 @@ type livekitVideoClaims struct {
 }
 
 type livekitClaims struct {
+	Name  string              `json:"name,omitempty"`
 	Video *livekitVideoClaims `json:"video,omitempty"`
 	jwt.RegisteredClaims
 }
@@ -55,31 +58,18 @@ func GetLiveKitToken(c *gin.Context) {
 		return
 	}
 
-	roomName := fmt.Sprintf("conv-%d", convID)
-	if livekitCfg.LiveKitRoomPrefix != "" {
-		roomName = livekitCfg.LiveKitRoomPrefix + "-" + roomName
+	roomName := livekitRoomName(uint(convID))
+	// The display name lets guests (who have no profile lookup) label this participant.
+	var u models.User
+	name := middleware.GetUsername(c)
+	if database.DB.Select("id", "username", "display_name").First(&u, userID).Error == nil {
+		if u.DisplayName != "" {
+			name = u.DisplayName
+		} else if u.Username != "" {
+			name = u.Username
+		}
 	}
-
-	now := time.Now()
-	claims := livekitClaims{
-		Video: &livekitVideoClaims{
-			Room:           roomName,
-			RoomJoin:       true,
-			CanPublish:     true,
-			CanSubscribe:   true,
-			CanPublishData: true,
-		},
-		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    livekitCfg.LiveKitAPIKey,
-			Subject:   fmt.Sprintf("%d", userID),
-			IssuedAt:  jwt.NewNumericDate(now),
-			NotBefore: jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(6 * time.Hour)),
-		},
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	signed, err := token.SignedString([]byte(livekitCfg.LiveKitAPISecret))
+	signed, err := signLiveKitToken(fmt.Sprintf("%d", userID), name, roomName, true, 6*time.Hour)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "token generation failed"})
 		return
@@ -91,4 +81,37 @@ func GetLiveKitToken(c *gin.Context) {
 		"room":     roomName,
 		"identity": fmt.Sprintf("%d", userID),
 	})
+}
+
+// livekitRoomName is the LiveKit room shared by all participants of a conversation.
+func livekitRoomName(convID uint) string {
+	roomName := fmt.Sprintf("conv-%d", convID)
+	if livekitCfg.LiveKitRoomPrefix != "" {
+		roomName = livekitCfg.LiveKitRoomPrefix + "-" + roomName
+	}
+	return roomName
+}
+
+// signLiveKitToken signs a LiveKit access token. Guests (canPublishData=false)
+// may speak, show video and listen, but cannot push data-channel messages.
+func signLiveKitToken(identity, name, room string, canPublishData bool, ttl time.Duration) (string, error) {
+	now := time.Now()
+	claims := livekitClaims{
+		Name: name,
+		Video: &livekitVideoClaims{
+			Room:           room,
+			RoomJoin:       true,
+			CanPublish:     true,
+			CanSubscribe:   true,
+			CanPublishData: canPublishData,
+		},
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    livekitCfg.LiveKitAPIKey,
+			Subject:   identity,
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+		},
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(livekitCfg.LiveKitAPISecret))
 }

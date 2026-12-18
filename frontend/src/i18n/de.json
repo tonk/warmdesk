@@ -1485,7 +1485,13 @@
     "pop_out_window": "In schwebendes Fenster lösen",
     "restore_fullscreen": "Vollbild wiederherstellen",
     "move_window": "Fenster verschieben",
-    "resize_window": "Fenstergröße ändern"
+    "resize_window": "Fenstergröße ändern",
+    "guest_link": "Gastlink kopieren",
+    "guest_link_copied": "Gastlink kopiert — 24 Stunden gültig",
+    "guest_link_failed": "Gastlink konnte nicht erstellt werden",
+    "guest_badge": "Gast",
+    "guest_allow_chat": "Diesem Gast die Anruf-Chat erlauben",
+    "guest_copy": "Link kopieren"
   },
   "shortcuts": {
     "title": "Tastenkürzel",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Reisen-PDF",
     "pdf_content_year": "Nur die Jahresübersicht",
     "pdf_content_months": "Jahresübersicht und jeder Monat pro Tag"
+  },
+  "guestCall": {
+    "title": "Anruf beitreten",
+    "intro": "Du wurdest zu einem Anruf eingeladen. Gib deinen Namen ein, um beizutreten.",
+    "joining": "Du trittst „{name}“ bei. Gib deinen Namen ein, um beizutreten.",
+    "name_label": "Dein Name",
+    "join": "Beitreten",
+    "rejoin": "Erneut beitreten",
+    "invalid": "Dieser Link ist ungültig oder abgelaufen.",
+    "unavailable": "Anrufe sind auf diesem Server nicht verfügbar.",
+    "connect_failed": "Verbindung zum Anruf nicht möglich.",
+    "left": "Du hast den Anruf verlassen.",
+    "chat": "Chat",
+    "you": "Du",
+    "chat_message": "Nachricht",
+    "send": "Senden"
   }
 }

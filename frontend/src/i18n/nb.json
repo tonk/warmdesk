@@ -1485,7 +1485,13 @@
     "pop_out_window": "Flytt til flytende vindu",
     "restore_fullscreen": "Gjenopprett fullskjerm",
     "move_window": "Flytt vindu",
-    "resize_window": "Endre vindusstørrelse"
+    "resize_window": "Endre vindusstørrelse",
+    "guest_link": "Kopier gjestelenke",
+    "guest_link_copied": "Gjestelenke kopiert — gyldig i 24 timer",
+    "guest_link_failed": "Kunne ikke opprette gjestelenken",
+    "guest_badge": "Gjest",
+    "guest_allow_chat": "La denne gjesten bruke samtalechatten",
+    "guest_copy": "Kopier lenke"
   },
   "shortcuts": {
     "title": "Tastatursnarveier",
@@ -3341,5 +3347,21 @@
     "pdf_content_travel": "Reise-PDF",
     "pdf_content_year": "Bare årsoversikten",
     "pdf_content_months": "Årsoversikt og hver måned per dag"
+  },
+  "guestCall": {
+    "title": "Bli med i samtalen",
+    "intro": "Du er invitert til en samtale. Skriv inn navnet ditt for å bli med.",
+    "joining": "Du blir med i «{name}». Skriv inn navnet ditt for å bli med.",
+    "name_label": "Navnet ditt",
+    "join": "Bli med",
+    "rejoin": "Bli med igjen",
+    "invalid": "Denne lenken er ugyldig eller utløpt.",
+    "unavailable": "Samtaler er ikke tilgjengelige på denne serveren.",
+    "connect_failed": "Kunne ikke koble til samtalen.",
+    "left": "Du har forlatt samtalen.",
+    "chat": "Chat",
+    "you": "Du",
+    "chat_message": "Melding",
+    "send": "Send"
   }
 }
