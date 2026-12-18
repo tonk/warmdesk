@@ -1041,3 +1041,4 @@ Create an application that has all these features and requirements
 - Badge every guest in a call and number guests that chose the same name
 - Put the member's display name in LiveKit tokens so guests can label participants
 - Keep logged-out visitors on public pages (register, forgot/reset password, guest call) instead of redirecting them to login
+- Add a Meeting button to every conversation header that opens the LiveKit room without anyone else online and offers the guest link at once

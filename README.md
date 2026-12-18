@@ -8,11 +8,9 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.64.0)
+## Latest release (v0.65.0)
 
-- **Guest links for calls** — invite someone without an account into a group call with a link; they enter a name and join, and reach nothing else in WarmDesk.
-- **Chat per guest** — allow or disallow the call chat for each invited guest; guests are always badged and same-named guests are numbered.
-- **Fix** — `/register`, `/forgot-password` and `/reset-password` no longer bounce logged-out visitors to the login page.
+- **Meeting with guests** — start a call from any conversation, also a 1:1 chat, without anyone else being online, and get the guest link at once.
 
 ## Experiment
 
@@ -377,7 +375,7 @@ See [INSTALL.md](INSTALL.md) for full instructions including:
 - **Role-based access** — global roles (admin / user / viewer / metrics / backup / customer) and per-project roles (owner / admin / member / viewer); project admins can manage columns; the `customer` role gives end-customers a read/comment-only ticket portal; project creation itself can be restricted to explicitly-permitted users (Admin → Users), off by default for non-admins
 - **Real-time** — board changes, card moves, and chat messages sync instantly across all connected users via WebSocket
 - **Internal chat** — per-project team chat and direct messages between users; group chats support custom avatars and member management; every user group automatically gets a linked group conversation that stays in sync with group membership
-- **1:1 and group voice/video calls** — call any user from a direct message conversation with WebRTC peer-to-peer for 1:1 calls, and start LiveKit-powered group rooms in any group chat; a dedicated voice-only button next to the camera button starts either call type without ever requesting camera access; includes call settings for microphone, camera, and speaker plus in-app status guidance when LiveKit is not configured; an optional TURN server (configured by an admin) keeps 1:1 calls connecting across restrictive networks and VPNs where STUN alone isn't enough; screen sharing scales correctly for the viewer; a muted-mic indicator shows when the other party mutes; the optional in-call text chat sidebar is resizable; either call type can be popped out into a small floating, draggable, resizable window instead of covering the full screen; people without an account can join a group call through an expiring *guest link* (name only, badged as guest, optional in-call chat decided per link)
+- **1:1 and group voice/video calls** — call any user from a direct message conversation with WebRTC peer-to-peer for 1:1 calls, and start LiveKit-powered group rooms in any group chat; a dedicated voice-only button next to the camera button starts either call type without ever requesting camera access; includes call settings for microphone, camera, and speaker plus in-app status guidance when LiveKit is not configured; an optional TURN server (configured by an admin) keeps 1:1 calls connecting across restrictive networks and VPNs where STUN alone isn't enough; screen sharing scales correctly for the viewer; a muted-mic indicator shows when the other party mutes; the optional in-call text chat sidebar is resizable; either call type can be popped out into a small floating, draggable, resizable window instead of covering the full screen; people without an account can join through an expiring *guest link* — a *Meeting* button in any conversation opens the call and the link popover at once (name only, badged as guest, optional in-call chat decided per link)
 - **Start team chat from DM** — open the Teams tab in Direct Messages to instantly start a group chat with all members of a project
 - **Unread DM notifications** — pulsing indicator in the sidebar and header when there are unread direct messages, plus a browser tab title blink while unfocused that names which conversation or project chat it's from
 - **Sidebar** — starred projects, live online-users list, auto-refreshes when users are added or removed; drag the inner edge to resize (width persisted); all sections are drag-to-reorder with custom order persisted in localStorage

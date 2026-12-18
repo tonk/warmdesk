@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.65.0 — 2026-12-18
+
+### Added
+- **Meeting with guests** — the new *Start a meeting with guests* button in the header of every conversation, also a 1:1 chat, opens a call at once and shows the guest-link popover, so you can copy the link for someone without an account and send it. Nobody else has to be online, which the group-call button required; colleagues can still join with the invite button. A normal 1:1 call is a direct peer-to-peer call and cannot take guests, which is why the button opens the conversation's group-call room instead.
+
 ## v0.64.0 — 2026-12-18
 
 ### Added

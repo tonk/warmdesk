@@ -1,0 +1,30 @@
+---
+title: "v0.65.0: meet someone without an account"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "A Meeting button in every conversation starts a call at once, without anyone else online, and offers the guest link right away."
+draft: false
+---
+:doctype: article
+:icons!:
+
+v0.64.0 let someone without an account join a group call through a guest link.
+There was one awkward limit: you could only start a group call when a colleague from that group was online.
+This release removes it.
+
+== Added
+
+=== Meeting with guests
+
+The new *Start a meeting with guests* button (two people icon) sits in the header of every conversation, also a 1:1 chat.
+It opens the call at once, nobody else has to be online, and the guest-link popover opens by itself: tick whether the guest may use the call chat, click *Copy link*, and send it.
+Colleagues can still join with the invite button.
+
+A normal 1:1 call is a direct peer-to-peer call and cannot take a guest.
+The meeting button therefore opens the conversation's group-call room (LiveKit) instead, in 1:1 chats too.
+It does not ring the other members of the conversation.
+
+== Upgrade
+
+Nothing to migrate or configure.
+Meetings need the same things as guest links: LiveKit configured, and a trusted address for the link (`base_url`, or a host listed in `allowed_origins`).
