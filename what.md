@@ -1026,3 +1026,5 @@ Create an application that has all these features and requirements
 - Require write access to add attachments, and current access to delete them
 - Hide the importer's password prompt, keep Trello credentials out of URLs and write Ryver dumps owner-only
 - Warn when warmdesk-timer gets the API key on the command line
+- Show a month of the Norm overview per day when its name is clicked
+- Offer a Norm PDF with a page per month, next to the year overview only

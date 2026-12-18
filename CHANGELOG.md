@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.59.0 — 2026-12-18
+
+### Added
+- **Norm overview per day** — on the *Overview → Norm* tab of Time Tracking, click a month to see it day by day: norm, worked time (with travel and its declarable part), kilometres, sick, vacation, booked and the difference for every date, with weekends and holidays (by name) marked. Arrows step to the previous or next month, *Back to the year* returns to the month table.
+- **Month pages in the Norm PDF** — *Export options* on the Norm tab now offers *Year overview only* or *Year overview and each month per day*; the second adds a page per month with the same day table. The choice is remembered. API: `GET /time-entries/overview/norm` returns `days` per month, and `/overview/norm/pdf` takes `months=1`.
+
 ## v0.58.0 — 2026-12-18
 
 ### Added

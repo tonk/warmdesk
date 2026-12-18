@@ -1,0 +1,35 @@
+---
+title: "v0.59.0: the Norm overview per day"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "Click a month in the Norm overview to see it day by day, and add those month pages to the Norm PDF if you like."
+draft: false
+---
+:doctype: article
+:icons!:
+
+The Norm overview showed the year per month. Where a month came out under or over the norm, you had to go back to the week grid to find out which days caused it. Now the overview shows that itself.
+
+== Added
+
+=== A month per day
+
+On *Time Tracking → Overview → Norm*, the month names are now links.
+Click one to see that month day by day: the norm, the hours worked (with the travel part and its declarable part), the kilometres, sick and vacation time, the total booked and the difference with the norm.
+Weekends and holidays are marked, and a holiday shows its name.
+Only days that have a norm or bookings get a difference, and empty values stay blank, so the days that matter stand out.
+
+The arrows next to the month name step to the previous or next month; *Back to the year* returns to the month table, with the focus on the month you came from.
+
+=== Month pages in the Norm PDF
+
+*Export options* on the Norm tab has a new choice: *Year overview only* (as before) or *Year overview and each month per day*.
+The second adds a page per month with the same day table as on screen, including the month total.
+WarmDesk remembers the choice.
+
+For scripts: every month of `GET /api/v1/time-entries/overview/norm` now carries `days`, and `GET /api/v1/time-entries/overview/norm/pdf?months=1` adds the month pages.
+
+== Upgrade
+
+Nothing to migrate or configure.
+A desktop app on this version that talks to an older server shows the month names as plain text, since that server does not send the days.
