@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.56.0 — 2026-12-18
+
+### Added
+- **"Require MFA for all users" is enforced** — the admin setting used to be only a hint. A user without an authenticator app is now taken to *Settings → Security* after signing in and kept there until two-factor authentication is set up; every other page and API call is refused until then, in the web app and the desktop app. While the setting is on, nobody can switch their own MFA off. API keys are not affected. Turn on MFA for your own account before switching the setting on.
+
+### Fixed
+- **Security: password-reset links could point at another server** — without `base_url`, the link in the reset mail was built from the request's `Host` header, which the sender chooses. The `Host` is now only used when it is one of `allowed_origins` or `localhost`; otherwise no reset mail is sent and the server logs a warning. The server also warns at startup when `base_url` is empty.
+- **Security: avatar and logo changes could delete other people's files** — changing an avatar or logo deleted the old file even when a colleague's avatar, the company logo or an attachment still used it. The old file is now only removed when nothing refers to it any more.
+- **Security: oversized webhook payloads** — Gitea, GitHub and GitLab webhooks refuse payloads over 5 MB instead of reading them into memory without a limit.
+
+### Changed
+- **Company details are no longer public** — `GET /api/v1/system/settings`, which needs no login, no longer returns the company address, VAT and CoC numbers, IBAN, BIC, payment terms and invoice defaults. Administrators still get them from `GET /api/v1/admin/system`; the company name and logo stay public for the login page.
+
 ## v0.55.0 — 2026-12-18
 
 ### Added

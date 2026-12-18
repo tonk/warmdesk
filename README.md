@@ -8,11 +8,11 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.55.0)
+## Latest release (v0.56.0)
 
-- **Security fixes** — uploads, ticket attachments, sessions after a password change, the IP allowlist, replies by email and outgoing mail are hardened; webhooks from Gitea, GitHub and GitLab work again.
-- **Overview PDFs** — the Norm and Travel PDFs follow the PDF export options (font, language, page numbers), and the Travel PDF now includes the odometer readings and the business/private split.
-- **Miles** — the Overview tab and its PDFs label distances in miles for users who chose miles.
+- **MFA required means required** — users without an authenticator app are kept in *Settings → Security* until they set one up, and MFA can't be switched off while the admin requires it.
+- **Security fixes** — password-reset links only use a trusted host, avatar and logo changes no longer delete other people's files, and webhook payloads are capped.
+- **Company details private** — bank details, VAT/CoC numbers and address are no longer in the public settings endpoint.
 
 ## Experiment
 
@@ -385,7 +385,8 @@ See [INSTALL.md](INSTALL.md) for full instructions including:
 - **User settings** — display name, avatar (upload or Gravatar), email, locale, theme, accent colour, date/time format, timezone, font, time notation (decimal or HH:MM), password change
 - **Remember me** — optional checkbox on the login page saves the email/username to the browser's local storage and pre-fills it on the next visit
 - **Passkey sign-in** — register passkeys (Touch ID, Windows Hello, hardware security keys) in User Settings and sign in passwordlessly from the login page; uses WebAuthn discoverable credentials so no username is required before the authenticator prompt; browser-only (Tauri desktop excluded); your registered-passkey count is shown in Settings → Profile; the admin Users table has a Passkey column showing who has one registered, and admins can see and revoke any user's passkeys from Edit User
-- **Forgotten password** — users can request a password-reset link by email; link is valid for one hour; requires SMTP to be configured
+- **Forgotten password** — users can request a password-reset link by email; link is valid for one hour; requires SMTP and `base_url` to be configured
+- **Two-factor authentication** — TOTP with an authenticator app per user, optional trusted devices; admins can require it for everyone, which keeps users without an authenticator app in *Settings → Security* until they set one up
 - **Password policy** — admin-configurable minimum length, uppercase, lowercase, digit, and special-character requirements; enforced on registration, password change, and reset
 - **Require password change on next login** — admins can flag a user (from New User or Edit User) to be forced through a password change on their next login, via any auth method; a Generate/Copy password helper is available in both forms
 - **Admin panel** — a grouped, resizable menu with a bookmarkable address per section; manage all users (create, edit, assign projects, disable, delete) and all projects (including restoring deleted ones); live search on Users, Groups, Customers, and Projects tabs; inactive users hidden by default with a "Show inactive" toggle; toggle public registration on/off; configure global defaults (theme, locale, date format, timezone, font); configure SMTP email; set company name and logo; create, import, and restore backups (bundling the database with uploaded files, mergeable with a backup from another WarmDesk server); restrict API access to specific IPs or CIDR ranges

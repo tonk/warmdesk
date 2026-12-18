@@ -1000,3 +1000,8 @@ Create an application that has all these features and requirements
 - End other sessions when the password is changed or reset, or the account is deactivated
 - Only thread an email reply onto a ticket the sender belongs to
 - Log a warning when proxy headers arrive from an address outside trusted_proxies
+- Enforce "Require MFA for all users": keep users without an authenticator app in Settings → Security until they set one up, and block switching MFA off
+- Only use a trusted host (base_url, allowed_origins or localhost) for the link in password-reset mails
+- Only delete an old avatar or logo file when nothing else refers to it
+- Cap Gitea, GitHub and GitLab webhook payloads at 5 MB
+- Remove the company address, VAT/CoC numbers, bank details and invoice defaults from the public settings endpoint

@@ -1,0 +1,35 @@
+---
+title: "v0.56.0: MFA required means required"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "The admin setting that requires two-factor authentication is now enforced, plus a second round of security fixes."
+draft: false
+---
+:doctype: article
+:icons!:
+
+This release finishes the security review that v0.55.0 started.
+
+== Added
+
+=== Required MFA is enforced
+
+*Admin → Settings → Security → Require MFA for all users* used to be only a hint: users without an authenticator app could keep working as before. Now a user without one is taken to *Settings → Security* after signing in, with a notice, and stays there until two-factor authentication is set up. Every other page and API call is refused until then, in the browser and in the desktop app. While the setting is on, nobody can switch their own MFA off. API keys are not affected.
+
+== Security fixes
+
+* *Password-reset links.* Without `base_url`, the link in a reset mail was built from the `Host` header of the request, which whoever asks for the reset chooses. The `Host` is now only used when it is one of `allowed_origins` or `localhost`; otherwise no mail is sent and the server logs a warning.
+* *Avatars and logos.* Changing an avatar or logo deleted the old file, even when it was a colleague's avatar, the company logo or an attachment. A file is now only deleted when nothing uses it any more.
+* *Webhooks.* Gitea, GitHub and GitLab webhooks refuse payloads larger than 5 MB.
+
+== Changed
+
+The settings endpoint that the login page uses (`GET /api/v1/system/settings`) needs no login, but it also returned the company address, VAT and CoC numbers, IBAN, BIC and the invoice defaults. Those are now only available to administrators (`GET /api/v1/admin/system`). The company name and logo are still public.
+
+== Upgrade
+
+Nothing to migrate. Before or right after upgrading:
+
+* Set `base_url` (`BASE_URL`) to the public URL of your server. Without it, password-reset mails are only sent when the request comes in on a host listed in `allowed_origins` or on `localhost`. The server log warns at startup when it is empty.
+* If you want to require MFA, set it up for your own account first, then switch the setting on — otherwise you are kept in *Settings → Security* until you have done so.
+* Scripts that read company details from `/api/v1/system/settings` must use `/api/v1/admin/system` with an admin account or API key.
