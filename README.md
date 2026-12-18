@@ -8,10 +8,9 @@
 A self-hosted, multi-user project management tool with Kanban and Scrum boards, real-time
 collaboration, direct messaging with 1:1 and group video chat, time tracking, and a ticket API.
 
-## Latest release (v0.54.0)
+## Latest release (v0.54.1)
 
-- **Business and private kilometres** — enter the odometer reading on 1 January and 31 December in the time-tracking Travel overview and get the total, business and private kilometres for the year.
-- **You choose what is business** — count the distance of the travel entries only (the travel projects, unless you recategorized a project), or of every entry.
+- **Vacation days booked** — the Norm overview line now says "Vacation days booked", so it is clear the number is the taken vacation of the year, not the entitlement.
 
 ## Experiment
 

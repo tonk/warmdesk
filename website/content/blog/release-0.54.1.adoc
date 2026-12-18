@@ -1,0 +1,23 @@
+---
+title: "v0.54.1: Vacation days booked"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "The Norm overview line now says \\"Vacation days booked\\", so the number cannot be mistaken for the available days."
+draft: false
+---
+:doctype: article
+:icons!:
+
+A small clarification in the time-tracking Overview.
+
+== Fixed
+
+=== Vacation days booked
+
+The line under the Norm cards read `Vacation days: 40`, and several people read that as the number of days they *have* — while it is the number of days they *took*: the vacation time of the year divided by the norm per day. The line now reads `Vacation days booked: 40.`
+
+The wording changed on screen and in the PDF export of the Norm overview, in all 12 languages. Nothing else changed: the number itself is calculated the same way as before.
+
+== Upgrade
+
+Nothing to do; there are no database or API changes.

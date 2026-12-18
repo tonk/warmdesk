@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.54.1 — 2026-12-18
+
+### Fixed
+- **The vacation days in the Norm overview are now labelled "booked"** — the norm line read "Vacation days: 40", which could be mistaken for the number of available days; it is the number of booked (taken) vacation days of the year, that is, the vacation time divided by the norm per day. The line now reads "Vacation days booked: 40" on screen and in the PDF export, in all 12 languages.
+
 ## v0.54.0 — 2026-12-01
 
 ### Added
