@@ -1030,3 +1030,4 @@ Create an application that has all these features and requirements
 - Offer a Norm PDF with a page per month, next to the year overview only
 - Show the travel days of a month of the Travel overview when its name is clicked
 - Show the net booked time (booked minus non-declarable travel time) in the Norm overview and its PDF
+- Offer a Travel PDF with a page per month with travel, next to the year overview only

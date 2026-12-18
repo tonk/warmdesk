@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.62.0 — 2026-12-18
+
+### Added
+- **Month pages in the Travel PDF** — *Export options* on the *Overview → Travel* tab of Time Tracking now offers *Year overview only* or *Year overview and each month per day*, like the Norm PDF. The second adds a page for every month with travel or kilometres, listing its days as in the month view: routes with their direction, customers, entries, total, own and declarable time, distance and the month total. Months without travel get no page, and the choice is remembered separately for each PDF. API: `GET /time-entries/overview/travel/pdf` takes `months=1`.
+
 ## v0.61.0 — 2026-12-18
 
 ### Added

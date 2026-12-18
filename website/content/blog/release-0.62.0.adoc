@@ -1,0 +1,39 @@
+---
+title: "v0.62.0: month pages in the Travel PDF"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "The Travel PDF can now add a page per month with its travel days, like the Norm PDF."
+draft: false
+---
+:doctype: article
+:icons!:
+
+v0.59.0 gave the Norm PDF a page per month, and v0.60.0 made the months of the Travel overview clickable. This release brings the two together: the Travel PDF can now include the month pages too.
+
+== Added
+
+=== Month pages in the Travel PDF
+
+On *Time Tracking → Overview → Travel*, *Export options* now has the same choice as on the Norm tab: *Year overview only* or *Year overview and each month per day*.
+
+With the second, the PDF gets a page for every month with travel or kilometres, after the year tables.
+Each page shows the same table as the month view on screen:
+
+* the date with its weekday;
+* the routes with their direction, for example _Globex Systems - Cork (Outbound, Return)_;
+* the customers;
+* the number of travel entries;
+* the total, own and declarable time;
+* the distance.
+
+The month total is at the bottom.
+Long route and customer names are shortened to fit their column.
+
+Months without travel or kilometres get no page, so the PDF does not fill up with empty pages.
+The choice is remembered separately for the Norm and the Travel PDF.
+
+For scripts: `GET /api/v1/time-entries/overview/travel/pdf?months=1` adds the month pages.
+
+== Upgrade
+
+Nothing to migrate or configure.
