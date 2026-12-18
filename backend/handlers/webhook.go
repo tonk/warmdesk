@@ -85,6 +85,10 @@ func CreateWebhook(c *gin.Context) {
 	}
 
 	token, hint := generateWebhookToken()
+	secret := ""
+	if hookType != "generic" {
+		secret, _ = generateWebhookToken()
+	}
 	hook := models.ProjectWebhook{
 		ProjectID:   project.ID,
 		Name:        req.Name,
@@ -92,22 +96,29 @@ func CreateWebhook(c *gin.Context) {
 		TokenHint:   hint,
 		Type:        hookType,
 		CreatedByID: userID,
+		Secret:      secret,
 	}
 	if err := database.DB.Create(&hook).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create webhook"})
 		return
 	}
 
-	// Return the plaintext token once on creation — it is not stored server-side.
-	c.JSON(http.StatusCreated, gin.H{
-		"id":         hook.ID,
-		"name":       hook.Name,
-		"type":       hook.Type,
-		"token_hint": hook.TokenHint,
-		"token":      token,
-		"project_id": hook.ProjectID,
-		"created_at": hook.CreatedAt,
-	})
+	// Return the plaintext token (and a git hook's signing secret) once on
+	// creation — the token is not stored server-side.
+	resp := gin.H{
+		"id":                 hook.ID,
+		"name":               hook.Name,
+		"type":               hook.Type,
+		"token_hint":         hook.TokenHint,
+		"token":              token,
+		"project_id":         hook.ProjectID,
+		"created_at":         hook.CreatedAt,
+		"signature_required": secret != "",
+	}
+	if secret != "" {
+		resp["secret"] = secret
+	}
+	c.JSON(http.StatusCreated, resp)
 }
 
 // DeleteWebhook DELETE /projects/:projectSlug/webhooks/:webhookId
@@ -166,12 +177,22 @@ func RegenerateWebhookToken(c *gin.Context) {
 	}
 
 	token, hint := generateWebhookToken()
-	database.DB.Model(&hook).Updates(map[string]interface{}{
+	updates := map[string]interface{}{
 		"token_hash": hashWebhookToken(token),
 		"token_hint": hint,
 		"token":      "", // clear legacy plaintext column
-	})
-	c.JSON(http.StatusOK, gin.H{"token": token, "token_hint": hint})
+	}
+	resp := gin.H{"token": token, "token_hint": hint}
+	// A git hook gets a fresh signing secret too; from then on unsigned
+	// requests are refused (this also upgrades hooks created without one).
+	if hook.Type != "generic" {
+		secret, _ := generateWebhookToken()
+		updates["secret"] = secret
+		resp["secret"] = secret
+		resp["signature_required"] = true
+	}
+	database.DB.Model(&hook).Updates(updates)
+	c.JSON(http.StatusOK, resp)
 }
 
 // MigrateWebhookTokenHashes is a one-time startup migration that hashes any

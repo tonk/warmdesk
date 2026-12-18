@@ -84,13 +84,15 @@ func RequireProjectRole(projectID, userID uint, globalRole, minRole string) erro
 }
 
 // GenerateSlug creates a URL-safe slug from a name and ensures uniqueness.
+// Soft-deleted projects count too: they keep their row, and the unique index
+// on slug covers them, so reusing their slug fails the insert.
 func GenerateSlug(name string) string {
 	slug := slugify(name)
 	base := slug
 	counter := 2
 	for {
 		var count int64
-		database.DB.Model(&models.Project{}).Where("slug = ?", slug).Count(&count)
+		database.DB.Unscoped().Model(&models.Project{}).Where("slug = ?", slug).Count(&count)
 		if count == 0 {
 			return slug
 		}
@@ -100,6 +102,7 @@ func GenerateSlug(name string) string {
 }
 
 // GenerateKeyPrefix creates a unique uppercase abbreviation from a project name.
+// Like GenerateSlug it also avoids the prefixes of soft-deleted projects.
 // It derives a 3-character base (e.g. "WarmDesk" → "WAR", "My Project" → "MYP")
 // and appends a numeric suffix if that base is already taken ("WAR2", "WAR3", …).
 func GenerateKeyPrefix(name string) string {
@@ -108,7 +111,7 @@ func GenerateKeyPrefix(name string) string {
 	n := 2
 	for {
 		var count int64
-		database.DB.Model(&models.Project{}).Where("key_prefix = ?", candidate).Count(&count)
+		database.DB.Unscoped().Model(&models.Project{}).Where("key_prefix = ?", candidate).Count(&count)
 		if count == 0 {
 			return candidate
 		}

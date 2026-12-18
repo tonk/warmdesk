@@ -760,7 +760,8 @@
     "metrics_access_title": "Logbog for adgang til metrics",
     "metrics_last_access": "Sidste adgang",
     "metrics_last_access_result": "Resultat",
-    "metrics_never_accessed": "Metrics-endepunktet er aldrig blevet tilgået"
+    "metrics_never_accessed": "Metrics-endepunktet er aldrig blevet tilgået",
+    "user_projects_kept_owner": "Brugeren er eneste ejer af {n} projekt(er) og forbliver medlem der. Gør først en anden til ejer."
   },
   "report": {
     "title": "Tidsrapport",

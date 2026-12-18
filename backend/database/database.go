@@ -462,6 +462,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.PasskeyCredential{},
 		&models.MFATrustedDevice{},
 		&models.Ticket{},
+		&models.IMAPProcessedMessage{},
 		&models.TicketTag{},
 		&models.TicketLink{},
 		&models.TicketCardLink{},

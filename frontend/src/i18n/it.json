@@ -760,7 +760,8 @@
     "metrics_access_title": "Registro accessi alle metriche",
     "metrics_last_access": "Ultimo accesso",
     "metrics_last_access_result": "Risultato",
-    "metrics_never_accessed": "L'endpoint delle metriche non è mai stato utilizzato"
+    "metrics_never_accessed": "L'endpoint delle metriche non è mai stato utilizzato",
+    "user_projects_kept_owner": "L'utente è l'unico proprietario di {n} progetto/i e ne resta membro. Rendi prima proprietario qualcun altro."
   },
   "report": {
     "title": "Report ore",

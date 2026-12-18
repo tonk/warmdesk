@@ -2,7 +2,9 @@ package services
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -161,11 +163,12 @@ func (s *IMAPService) poll(cfg config.IMAPConfig) (int, error) {
 		return 0, fmt.Errorf("select %q: %w", mailbox, err)
 	}
 
-	criteria := imap.NewSearchCriteria()
-	// Search all messages — processMessage deduplicates by Message-ID, so
-	// messages that were already imported or delivered with \Seen set are
-	// handled correctly.
-	seqNums, err := c.Search(criteria)
+	// Every message in the source mailbox is a candidate: messages that are
+	// already read (\Seen) must still be imported, and on servers without
+	// MOVE handled messages stay here. To keep a poll cheap, only envelopes
+	// are fetched first; bodies are fetched only for messages that have not
+	// been handled yet (imapAlreadyProcessed).
+	seqNums, err := c.Search(imap.NewSearchCriteria())
 	if err != nil {
 		return 0, fmt.Errorf("search: %w", err)
 	}
@@ -173,34 +176,55 @@ func (s *IMAPService) poll(cfg config.IMAPConfig) (int, error) {
 		return 0, nil
 	}
 
-	log.Printf("imap: found %d message(s) to process", len(seqNums))
-
-	seqSet := new(imap.SeqSet)
-	seqSet.AddNum(seqNums...)
-
-	section := &imap.BodySectionName{}
-	items := []imap.FetchItem{section.FetchItem(), imap.FetchEnvelope, imap.FetchUid}
-	messages := make(chan *imap.Message, 10)
-	fetchErr := make(chan error, 1)
+	allSet := new(imap.SeqSet)
+	allSet.AddNum(seqNums...)
+	envelopes := make(chan *imap.Message, 10)
+	envErr := make(chan error, 1)
 	go func() {
-		fetchErr <- c.Fetch(seqSet, items, messages)
+		envErr <- c.Fetch(allSet, []imap.FetchItem{imap.FetchEnvelope, imap.FetchUid}, envelopes)
 	}()
-
-	var processed []uint32
-	for msg := range messages {
-		if err := s.processMessage(msg, section); err != nil {
-			log.Printf("imap: process msg %d: %v", msg.SeqNum, err)
+	var handled, todo []uint32 // UIDs
+	for msg := range envelopes {
+		if msg.Envelope != nil && msg.Envelope.MessageId != "" && imapAlreadyProcessed(imapMessageIDKey(msg.Envelope.MessageId), msg.Envelope.MessageId) {
+			handled = append(handled, msg.Uid)
 		} else {
-			processed = append(processed, msg.Uid)
+			todo = append(todo, msg.Uid)
 		}
 	}
-	if err := <-fetchErr; err != nil {
-		return len(processed), fmt.Errorf("fetch: %w", err)
+	if err := <-envErr; err != nil {
+		return 0, fmt.Errorf("fetch envelopes: %w", err)
 	}
 
-	if len(processed) > 0 {
+	var processed []uint32
+	if len(todo) > 0 {
+		log.Printf("imap: found %d new message(s) to process", len(todo))
+		uidSet := new(imap.SeqSet)
+		uidSet.AddNum(todo...)
+		section := &imap.BodySectionName{}
+		items := []imap.FetchItem{section.FetchItem(), imap.FetchEnvelope, imap.FetchUid}
+		messages := make(chan *imap.Message, 10)
+		fetchErr := make(chan error, 1)
+		go func() {
+			fetchErr <- c.UidFetch(uidSet, items, messages)
+		}()
+		for msg := range messages {
+			if err := s.processMessage(msg, section); err != nil {
+				log.Printf("imap: process msg %d: %v", msg.SeqNum, err)
+			} else {
+				processed = append(processed, msg.Uid)
+			}
+		}
+		if err := <-fetchErr; err != nil {
+			return len(processed), fmt.Errorf("fetch: %w", err)
+		}
+	}
+
+	// Already-handled messages still in the source mailbox (a failed or
+	// unsupported MOVE) are moved again together with the new ones.
+	toMove := append(append([]uint32{}, processed...), handled...)
+	if len(toMove) > 0 {
 		moveSet := new(imap.SeqSet)
-		moveSet.AddNum(processed...)
+		moveSet.AddNum(toMove...)
 
 		dest := strings.TrimSpace(cfg.ProcessedMailbox)
 		if dest == "" {
@@ -218,10 +242,10 @@ func (s *IMAPService) poll(cfg config.IMAPConfig) (int, error) {
 		} else if err := c.UidMove(moveSet, dest); err != nil {
 			log.Printf("imap: move to %q: %v (falling back to mark seen)", dest, err)
 			markSet := new(imap.SeqSet)
-			markSet.AddNum(processed...)
+			markSet.AddNum(toMove...)
 			item := imap.FormatFlagsOp(imap.AddFlags, true)
 			flags := []interface{}{imap.SeenFlag}
-			if err2 := c.Store(markSet, item, flags, nil); err2 != nil {
+			if err2 := c.UidStore(markSet, item, flags, nil); err2 != nil {
 				log.Printf("imap: mark seen: %v", err2)
 			}
 		}
@@ -230,32 +254,40 @@ func (s *IMAPService) poll(cfg config.IMAPConfig) (int, error) {
 	return len(processed), nil
 }
 
-func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectionName) error {
+func (s *IMAPService) processMessage(msg *imap.Message, section *imap.BodySectionName) (err error) {
 	r := msg.GetBody(section)
 	if r == nil {
 		return fmt.Errorf("empty body")
 	}
 
-	rawBytes, err := io.ReadAll(r)
-	if err != nil {
-		return fmt.Errorf("read body: %w", err)
+	rawBytes, readErr := io.ReadAll(r)
+	if readErr != nil {
+		return fmt.Errorf("read body: %w", readErr)
 	}
 	rawStr := string(rawBytes)
 
-	m, err := mail.ReadMessage(bytes.NewReader(rawBytes))
-	if err != nil {
-		return fmt.Errorf("parse: %w", err)
+	m, parseErr := mail.ReadMessage(bytes.NewReader(rawBytes))
+	if parseErr != nil {
+		return fmt.Errorf("parse: %w", parseErr)
 	}
 
-	// Deduplication by Message-ID
+	// Deduplication: by Message-ID, or by the raw message for mails without
+	// one (which would otherwise become a new ticket on every poll). Once a
+	// mail is handled its key is recorded, so a reply that stays in the
+	// source mailbox is not added to its ticket again.
 	msgID := strings.TrimSpace(m.Header.Get("Message-Id"))
+	key := imapRawKey(rawBytes)
 	if msgID != "" {
-		var count int64
-		database.DB.Model(&models.Ticket{}).Where("email_message_id = ?", msgID).Count(&count)
-		if count > 0 {
-			return nil // already imported
-		}
+		key = imapMessageIDKey(msgID)
 	}
+	if imapAlreadyProcessed(key, msgID) {
+		return nil
+	}
+	defer func() {
+		if err == nil {
+			markIMAPProcessed(key)
+		}
+	}()
 
 	fromEmail := ""
 	fromName := ""
@@ -535,7 +567,9 @@ func reopenOnRequesterReply(t *models.Ticket) {
 		return
 	}
 	log.Printf("imap: reopening ticket #%d (was %s) on customer reply", t.ID, t.Status)
-	SaveTicketStatus(t, "open", SystemUserID(), TransitionOptions{CountReopen: true})
+	if err := SaveTicketStatus(t, "open", SystemUserID(), TransitionOptions{CountReopen: true}); err != nil {
+		log.Printf("imap: %v", err)
+	}
 }
 
 // decodeRFC2047 decodes an RFC 2047 encoded header value (e.g. =?UTF-8?B?...?=).
@@ -648,4 +682,44 @@ func parseCustomerDirective(body string) *uint {
 		return &c.ID
 	}
 	return nil
+}
+
+// imapMessageIDKey is the dedup key of a Message-ID ("<id@host>" and
+// "id@host" give the same key).
+func imapMessageIDKey(messageID string) string {
+	id := strings.Trim(strings.TrimSpace(messageID), "<>")
+	sum := sha256.Sum256([]byte(id))
+	return "mid:" + hex.EncodeToString(sum[:])
+}
+
+// imapRawKey is the dedup key of a mail without a Message-ID.
+func imapRawKey(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return "raw:" + hex.EncodeToString(sum[:])
+}
+
+// imapAlreadyProcessed reports whether a mail was handled before: its key is
+// recorded, or (for mails imported before the record existed) a ticket
+// carries its Message-ID. A lookup error counts as "not yet", so the mail is
+// retried rather than skipped.
+func imapAlreadyProcessed(key, messageID string) bool {
+	var n int64
+	if err := database.DB.Model(&models.IMAPProcessedMessage{}).Where("dedup_key = ?", key).Count(&n).Error; err == nil && n > 0 {
+		return true
+	}
+	if messageID = strings.TrimSpace(messageID); messageID != "" {
+		bare := strings.Trim(messageID, "<>")
+		database.DB.Model(&models.Ticket{}).
+			Where("email_message_id IN ?", []string{messageID, bare, "<" + bare + ">"}).Count(&n)
+		return n > 0
+	}
+	return false
+}
+
+// markIMAPProcessed records a handled mail; a duplicate key is ignored.
+func markIMAPProcessed(key string) {
+	rec := models.IMAPProcessedMessage{Key: key}
+	if err := database.DB.Where(models.IMAPProcessedMessage{Key: key}).FirstOrCreate(&rec).Error; err != nil {
+		log.Printf("imap: record processed message: %v", err)
+	}
 }

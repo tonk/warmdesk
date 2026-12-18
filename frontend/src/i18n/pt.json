@@ -760,7 +760,8 @@
     "metrics_access_title": "Registo de acesso a métricas",
     "metrics_last_access": "Último acesso",
     "metrics_last_access_result": "Resultado",
-    "metrics_never_accessed": "O endpoint de métricas nunca foi acedido"
+    "metrics_never_accessed": "O endpoint de métricas nunca foi acedido",
+    "user_projects_kept_owner": "O utilizador é o único proprietário de {n} projeto(s) e continua a ser membro. Torne primeiro outra pessoa proprietária."
   },
   "report": {
     "title": "Relatório de tempo",

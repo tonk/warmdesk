@@ -760,7 +760,8 @@
     "metrics_access_title": "Journal d'accès aux métriques",
     "metrics_last_access": "Dernier accès",
     "metrics_last_access_result": "Résultat",
-    "metrics_never_accessed": "Le point de terminaison des métriques n'a jamais été consulté"
+    "metrics_never_accessed": "Le point de terminaison des métriques n'a jamais été consulté",
+    "user_projects_kept_owner": "L'utilisateur est le seul propriétaire de {n} projet(s) et en reste membre. Désignez d'abord un autre propriétaire."
   },
   "update": {
     "available": "Une nouvelle version de WarmDesk est disponible : v{version}.",

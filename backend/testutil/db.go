@@ -87,6 +87,7 @@ func allModels() []interface{} {
 		&models.PasskeyCredential{},
 		&models.MFATrustedDevice{},
 		&models.Ticket{},
+		&models.IMAPProcessedMessage{},
 		&models.TicketTag{},
 		&models.TicketLink{},
 		&models.TicketCardLink{},

@@ -783,7 +783,8 @@
     "generate_password": "Generate a strong password",
     "copy_password": "Copy password to clipboard",
     "password_copied": "Password copied to clipboard",
-    "no_password_to_copy": "No password to copy"
+    "no_password_to_copy": "No password to copy",
+    "user_projects_kept_owner": "The user is the only owner of {n} project(s) and stays a member there. Make someone else owner first."
   },
   "report": {
     "title": "Time Report",

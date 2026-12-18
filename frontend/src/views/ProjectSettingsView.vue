@@ -273,13 +273,20 @@
             <p class="new-key-notice">Copy this token now — it won't be shown again.</p>
             <code class="new-key-value">{{ createdWebhookToken }}</code>
             <button class="btn btn-secondary btn-sm" @click="copyWebhookToken">Copy</button>
+            <template v-if="createdWebhookSecret">
+              <p class="new-key-notice" style="margin-top:12px">Secret — enter it in the webhook settings of your Git platform. It won't be shown again either.</p>
+              <code class="new-key-value">{{ createdWebhookSecret }}</code>
+              <button class="btn btn-secondary btn-sm" aria-label="Copy secret" @click="copyWebhookSecret">Copy</button>
+            </template>
           </div>
 
           <!-- Webhook setup docs -->
           <div class="webhook-docs" style="margin-top:20px">
             <p style="font-size:13px;color:var(--color-text-muted);margin:0 0 14px">
               The token is generated when you click <strong>Create Webhook</strong> above and shown once.
-              Use it in the URL for your platform below. You can regenerate a token at any time from the table.
+              Use it in the URL for your platform below. Git webhooks also get a secret that signs every request.
+              You can regenerate a token at any time from the table; for a Git webhook created before secrets existed,
+              regenerating also gives it a secret, after which unsigned requests are refused.
             </p>
 
             <h4 style="margin:0 0 6px">Generic webhook</h4>
@@ -294,7 +301,7 @@
             <ul style="font-size:13px;color:var(--color-text-muted);margin:0 0 12px;padding-left:18px">
               <li>Target URL: <code>{{ baseUrl }}/api/v1/gitea-webhook/{{ createdWebhookToken || '&lt;token&gt;' }}</code></li>
               <li>Content type: <code>application/json</code></li>
-              <li>Secret: leave empty</li>
+              <li>Secret: <code>{{ createdWebhookSecret || '&lt;secret&gt;' }}</code> — required; unsigned requests are refused</li>
             </ul>
 
             <h4 style="margin:0 0 6px">GitHub</h4>
@@ -304,7 +311,7 @@
             <ul style="font-size:13px;color:var(--color-text-muted);margin:0 0 4px;padding-left:18px">
               <li>Payload URL: <code>{{ baseUrl }}/api/v1/github-webhook/{{ createdWebhookToken || '&lt;token&gt;' }}</code></li>
               <li>Content type: <code>application/json</code></li>
-              <li>Secret: leave empty (or set to any string — not verified)</li>
+              <li>Secret: <code>{{ createdWebhookSecret || '&lt;secret&gt;' }}</code> — required; unsigned requests are refused</li>
               <li>Events: <em>Push</em>, <em>Pull requests</em>, <em>Issues</em></li>
             </ul>
             <p style="font-size:13px;color:var(--color-text-muted);margin:0 0 12px">
@@ -317,7 +324,7 @@
             </p>
             <ul style="font-size:13px;color:var(--color-text-muted);margin:0 0 4px;padding-left:18px">
               <li>URL: <code>{{ baseUrl }}/api/v1/gitlab-webhook/{{ createdWebhookToken || '&lt;token&gt;' }}</code></li>
-              <li>Secret token: leave empty (or set to the webhook token for extra validation)</li>
+              <li>Secret token: <code>{{ createdWebhookSecret || '&lt;secret&gt;' }}</code> — required</li>
               <li>Trigger: <em>Push events</em>, <em>Merge request events</em>, <em>Issues events</em></li>
             </ul>
           </div>
@@ -558,6 +565,7 @@ const webhooks = ref([])
 const newWebhookName = ref('')
 const newWebhookType = ref('generic')
 const createdWebhookToken = ref('')
+const createdWebhookSecret = ref('')
 const baseUrl = computed(() => getServerUrl() || window.location.origin)
 
 function getUserAvatar(user) {
@@ -818,6 +826,7 @@ async function createWebhook() {
       type: newWebhookType.value,
     })
     createdWebhookToken.value = data.token
+    createdWebhookSecret.value = data.secret || ''
     newWebhookName.value = ''
     newWebhookType.value = 'generic'
     await loadWebhooks()
@@ -837,6 +846,7 @@ async function regenerateWebhook(wh) {
   try {
     const { data } = await projectsApi.regenerateWebhook(slug.value, wh.id)
     createdWebhookToken.value = data.token
+    createdWebhookSecret.value = data.secret || ''
     await loadWebhooks()
   } catch (e) {
     ui.error('Failed to regenerate token')
@@ -849,6 +859,15 @@ async function copyWebhookToken() {
     ui.success('Copied!')
   } catch {
     ui.error('Copy not available — select and copy the token manually')
+  }
+}
+
+async function copyWebhookSecret() {
+  try {
+    await navigator.clipboard.writeText(createdWebhookSecret.value)
+    ui.success('Copied!')
+  } catch {
+    ui.error('Copy not available — select and copy the secret manually')
   }
 }
 

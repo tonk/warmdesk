@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -50,9 +52,29 @@ func (u *passkeyUser) WebAuthnDisplayName() string {
 
 func (u *passkeyUser) WebAuthnCredentials() []wa.Credential { return u.credentials }
 
-// webAuthnFromRequest creates a WebAuthn instance configured for the request's origin.
-// RPID is derived from the Origin header (scheme+host stripped to hostname).
+// webAuthnFromRequest creates a WebAuthn instance for the request.
+//
+// With base_url set, the relying party is fixed to it: RPID is its host name
+// and only its origin (plus the allowed_origins entries) may sign in, so a
+// page on another origin that forwards requests here cannot pose as the
+// relying party. Without base_url the browser's Origin is used, but only
+// when it is an allowed_origins entry or the same host the request was sent
+// to; any other origin is refused.
 func webAuthnFromRequest(c *gin.Context) (*wa.WebAuthn, error) {
+	if configuredBaseURL != "" {
+		base, err := url.Parse(strings.TrimRight(configuredBaseURL, "/"))
+		if err != nil || base.Hostname() == "" {
+			return nil, fmt.Errorf("invalid base_url: %q", configuredBaseURL)
+		}
+		origins := []string{base.Scheme + "://" + base.Host}
+		for _, o := range allowedOriginsList {
+			if o != origins[0] {
+				origins = append(origins, o)
+			}
+		}
+		return wa.New(&wa.Config{RPDisplayName: "WarmDesk", RPID: base.Hostname(), RPOrigins: origins})
+	}
+
 	origin := c.GetHeader("Origin")
 	if origin == "" {
 		scheme := "http"
@@ -66,14 +88,31 @@ func webAuthnFromRequest(c *gin.Context) (*wa.WebAuthn, error) {
 		origin = scheme + "://" + host
 	}
 	u, err := url.Parse(origin)
-	if err != nil {
-		return nil, fmt.Errorf("invalid origin: %w", err)
+	if err != nil || u.Host == "" {
+		return nil, fmt.Errorf("invalid origin %q", origin)
+	}
+	if !strings.EqualFold(u.Host, c.Request.Host) && !allowedOriginHosts[strings.ToLower(u.Host)] {
+		return nil, fmt.Errorf("%w: %q is neither this host nor in allowed_origins", errUntrustedOrigin, origin)
 	}
 	return wa.New(&wa.Config{
 		RPDisplayName: "WarmDesk",
 		RPID:          u.Hostname(),
 		RPOrigins:     []string{origin},
 	})
+}
+
+// errUntrustedOrigin: the request came from an origin passkeys may not use.
+var errUntrustedOrigin = errors.New("untrusted origin")
+
+// webAuthnSetupError answers a failed webAuthnFromRequest: 403 for an
+// untrusted origin, 500 for a configuration problem.
+func webAuthnSetupError(c *gin.Context, err error) {
+	if errors.Is(err, errUntrustedOrigin) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "origin not allowed"})
+		return
+	}
+	log.Printf("passkey: webauthn setup failed: %v", err)
+	c.JSON(http.StatusInternalServerError, gin.H{"error": "webauthn setup failed"})
 }
 
 // dbCredsToWebAuthn converts stored PasskeyCredentials to wa.Credential slice.
@@ -121,7 +160,7 @@ func (h *PasskeyHandler) PasskeyRegisterBegin(c *gin.Context) {
 
 	wAuth, err := webAuthnFromRequest(c)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "webauthn setup failed"})
+		webAuthnSetupError(c, err)
 		return
 	}
 
@@ -181,7 +220,7 @@ func (h *PasskeyHandler) PasskeyRegisterFinish(c *gin.Context) {
 
 	wAuth, err := webAuthnFromRequest(c)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "webauthn setup failed"})
+		webAuthnSetupError(c, err)
 		return
 	}
 
@@ -252,7 +291,7 @@ func (h *PasskeyHandler) PasskeyRegisterFinish(c *gin.Context) {
 func (h *PasskeyHandler) PasskeyLoginBegin(c *gin.Context) {
 	wAuth, err := webAuthnFromRequest(c)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "webauthn setup failed"})
+		webAuthnSetupError(c, err)
 		return
 	}
 
@@ -308,7 +347,7 @@ func (h *PasskeyHandler) PasskeyLoginFinish(c *gin.Context) {
 
 	wAuth, err := webAuthnFromRequest(c)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "webauthn setup failed"})
+		webAuthnSetupError(c, err)
 		return
 	}
 

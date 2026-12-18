@@ -248,12 +248,11 @@ func IncomingGiteaWebhook(c *gin.Context) {
 		return
 	}
 
-	// Verify HMAC signature if Gitea/Forgejo sent one.
 	sig := c.GetHeader("X-Gitea-Signature")
 	if sig == "" {
 		sig = c.GetHeader("X-Forgejo-Signature")
 	}
-	if !verifyGiteaSignature(token, body, sig) {
+	if !webhookSignatureOK(hook, token, body, sig, verifyGiteaSignature) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid signature"})
 		return
 	}

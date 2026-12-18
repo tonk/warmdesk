@@ -13,15 +13,24 @@ import (
 // a request's Host header can be checked against the configured origins.
 var allowedOriginHosts = map[string]bool{}
 
+// allowedOriginsList holds the allowed_origins entries themselves (scheme://host).
+var allowedOriginsList []string
+
 // SetAllowedOrigins records the hosts of allowed_origins (called by the router).
 func SetAllowedOrigins(origins string) {
 	hosts := map[string]bool{}
+	var list []string
+	for _, o := range strings.Split(origins, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" && o != "*" {
+			list = append(list, o)
+		}
+	}
 	for o := range middleware.ParseOrigins(origins) {
 		if u, err := url.Parse(o); err == nil && u.Host != "" {
 			hosts[strings.ToLower(u.Host)] = true
 		}
 	}
-	allowedOriginHosts = hosts
+	allowedOriginHosts, allowedOriginsList = hosts, list
 }
 
 // trustedBaseURL returns the base URL for links in mail that an anonymous

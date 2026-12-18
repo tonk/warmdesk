@@ -760,7 +760,8 @@
     "metrics_access_title": "Åtkomstlogg för mätvärden",
     "metrics_last_access": "Senaste åtkomst",
     "metrics_last_access_result": "Resultat",
-    "metrics_never_accessed": "Mätvärdesslutpunkten har aldrig använts"
+    "metrics_never_accessed": "Mätvärdesslutpunkten har aldrig använts",
+    "user_projects_kept_owner": "Användaren är ensam ägare till {n} projekt och förblir medlem där. Gör först någon annan till ägare."
   },
   "report": {
     "title": "Tidsrapport",

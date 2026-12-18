@@ -184,7 +184,13 @@ Triggered manually via `POST /api/v1/admin/system/backup` (admin) or `POST /api/
 
 **Public settings** — `GET /system/settings` is unauthenticated; company address, VAT/CoC, IBAN/BIC and invoice defaults are only in `GET /admin/system`.
 
-**Webhook payloads** — the Gitea/GitHub/GitLab handlers read the body through `readWebhookBody` (`handlers/webhook_body.go`, 5 MB cap, 413).
+**Webhook payloads** — the Gitea/GitHub/GitLab handlers read the body through `readWebhookBody` (`handlers/webhook_body.go`, 5 MB cap, 413). Git webhooks have a signing secret separate from the URL token (`ProjectWebhook.Secret`, plaintext since HMAC needs it; returned once by create/regenerate): `webhookSignatureOK`/`gitlabTokenOK` require a valid signature when it is set. Hooks from before v0.57.0 have none and stay optional-signature (checked against the URL token) until regenerated.
+
+**Passkeys** — `webAuthnFromRequest` (`handlers/passkey.go`) uses `base_url` as relying party when set (RPID = its host, origins = it plus `allowed_origins`); without it the browser `Origin` is only accepted when it is the request host or an `allowed_origins` host (`errUntrustedOrigin` → 403).
+
+**Config** — `config.Load` stops the process (`log.Fatalf`) when the YAML file cannot be parsed; `loadFile` returns the error.
+
+**Multi-step ticket writes are transactions** — `SaveTicketStatus` (returns an error; `TransitionOptions.Also` adds columns such as `is_spam` to the same update), `RecordApprovalDecision`/`settleApproval` (settles a round with a conditional `UPDATE … WHERE approval_status = 'pending' AND approval_round = ?`, so concurrent decisions settle and notify once), `warnTicket`/`escalateTicket` (claim + reassignment + history) and `AutoCloseTickets` (`WHERE status = <read status>`). Inside a transaction only use `tx` — the in-memory SQLite test DB gives every pool connection its own empty database — and send notifications after the commit.
 
 **Sensitive data in logs** — the password-reset audit log entry includes only the first 8 characters of the token followed by `...`; the full token is never written to logs.
 
@@ -283,6 +289,8 @@ Users with the `customer` global role bypass the `helpdesk_enabled` flag and go 
 `getAccessibleCustomerRoles(userID)` in `handlers/customer.go` builds the effective role map for a user by combining direct `CustomerAccess` rows with `GroupCustomerAccess` rows (highest role wins). This function is used by `ListCustomers`, `GetCustomer`, and `requireCustomerAccess`.
 
 `requireCustomerAccess` in `handlers/ticket.go` calls `getAccessibleCustomerRoles` and returns `ErrForbidden` if the customer is not in the result — so both direct and group-based assignments grant ticket access. The `customer` global role passes through this check (they still need a `CustomerAccess` row) but is then restricted to read and comment operations by `requireNotCustomerRole()`, which is applied to every write handler (create/update/delete ticket, tags, links, macros, spam, checklists). Customer-role users cannot mark messages as private.
+
+`AdminSetUserProjects` keeps a membership in which the user is the project's only owner and lists those projects in `kept_sole_owner` (the admin UI shows a warning).
 
 `ListCustomerMembers` (`handlers/customer_access.go`) only returns **direct** `CustomerAccess` rows — not group-based access. The ticket assignee dropdown in the UI depends on this endpoint, so every customer that uses tickets must have at least one direct `CustomerAccess` row per user who should appear as an assignee.
 
@@ -392,6 +400,8 @@ After the IMAP poller creates a ticket from an incoming email it **moves** the m
 **Replies are only threaded onto a ticket the sender may reply to.** A mail matched to an existing ticket (via `X-WarmDesk-Ticket-Id`, `In-Reply-To`/`References` or `[#N]` in the subject) is added there only when `senderMayReplyToTicket` allows it: the ticket's `from_email`, a `CustomerContact` of the ticket's customer, a global admin, or an active user with (direct or group) access to that customer — for a ticket without customer, an active helpdesk agent. Otherwise the mail becomes a new ticket, so a guessed ticket number can't be used to write into (and reopen) someone else's ticket.
 
 If the IMAP server does not support `MOVE` (RFC 6851), the service falls back to marking the message as `\Seen` in place rather than relocating it.
+
+**Deduplication** — every handled mail is recorded in `imap_processed_messages` (`models.IMAPProcessedMessage`, `dedup_key` = `mid:`+SHA-256 of the Message-ID without `<>`, or `raw:`+SHA-256 of the raw message when there is none). `poll()` first fetches only envelopes + UIDs and fetches bodies (`UidFetch`) only for unknown Message-IDs; `processMessage` checks the key (and, for older imports, `tickets.email_message_id`) and records it after success. Already handled mails still in the source mailbox are moved (or `\Seen`-marked via `UidStore`) again.
 
 Key config keys (all under `smtp:` / system settings in the admin UI):
 

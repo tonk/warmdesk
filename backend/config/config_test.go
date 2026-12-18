@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,4 +43,28 @@ func TestDefaults(t *testing.T) {
 	assert.Equal(t, "", cfg.DBTLSKey)
 	assert.Equal(t, "", cfg.TLSCert)
 	assert.Equal(t, "", cfg.TLSKey)
+}
+
+// A config file that cannot be parsed is an error, never a silent fallback
+// to the defaults (which would drop TLS, trusted_proxies, the database DSN…).
+func TestLoadFileParseError(t *testing.T) {
+	dir := t.TempDir()
+	bad := dir + "/bad.yaml"
+	if err := os.WriteFile(bad, []byte("port: 9000\ntls_cert: [unclosed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := defaults()
+	err := loadFile(cfg, bad)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "cannot parse")
+
+	good := dir + "/good.yaml"
+	if err := os.WriteFile(good, []byte("port: \"9000\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg = defaults()
+	assert.NoError(t, loadFile(cfg, good))
+	assert.Equal(t, "9000", cfg.Port)
+
+	assert.Error(t, loadFile(defaults(), dir+"/missing.yaml"), "an explicitly named file must exist")
 }

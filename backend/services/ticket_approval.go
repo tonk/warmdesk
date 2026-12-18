@@ -2,11 +2,13 @@ package services
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/models"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -84,8 +86,15 @@ func NotifyApprovers(t *models.Ticket) {
 
 // ApprovalTally counts the decisions of the ticket's current round.
 func ApprovalTally(t *models.Ticket) (approved, rejected int) {
+	approved, rejected, _ = approvalTally(database.DB, t)
+	return
+}
+
+func approvalTally(db *gorm.DB, t *models.Ticket) (approved, rejected int, err error) {
 	var rows []models.TicketApproval
-	database.DB.Where("ticket_id = ? AND round = ?", t.ID, t.ApprovalRound).Find(&rows)
+	if err = db.Where("ticket_id = ? AND round = ?", t.ID, t.ApprovalRound).Find(&rows).Error; err != nil {
+		return
+	}
 	for _, r := range rows {
 		switch r.Decision {
 		case ApprovalApproved:
@@ -112,43 +121,86 @@ func RecordApprovalDecision(t *models.Ticket, userID uint, role, decision, comme
 		return "", ErrNotAnApprover
 	}
 	now := time.Now()
-	row := models.TicketApproval{TicketID: t.ID, Round: t.ApprovalRound, UserID: userID, Decision: decision, Comment: comment}
-	database.DB.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "ticket_id"}, {Name: "round"}, {Name: "user_id"}},
-		DoUpdates: clause.Assignments(map[string]any{"decision": decision, "comment": comment, "updated_at": now}),
-	}).Create(&row)
-	database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: userID, EventType: "approval_" + decision, Detail: comment})
-
-	approved, rejected := ApprovalTally(t)
-	switch {
-	case rejected > 0:
-		settleApproval(t, ApprovalRejected, now)
-	case approved >= t.ApprovalsRequired:
-		settleApproval(t, ApprovalApproved, now)
+	sys := SystemUserID()
+	prev := *t
+	settled := ""
+	// The decision, its history entry and settling the round are one
+	// transaction: a failed write is reported instead of being lost, and of
+	// two approvers deciding at the same time only one settles the round.
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		row := models.TicketApproval{TicketID: t.ID, Round: t.ApprovalRound, UserID: userID, Decision: decision, Comment: comment}
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "ticket_id"}, {Name: "round"}, {Name: "user_id"}},
+			DoUpdates: clause.Assignments(map[string]any{"decision": decision, "comment": comment, "updated_at": now}),
+		}).Create(&row).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&models.TicketHistory{TicketID: t.ID, UserID: userID, EventType: "approval_" + decision, Detail: comment}).Error; err != nil {
+			return err
+		}
+		approved, rejected, err := approvalTally(tx, t)
+		if err != nil {
+			return err
+		}
+		status := ""
+		switch {
+		case rejected > 0:
+			status = ApprovalRejected
+		case approved >= t.ApprovalsRequired:
+			status = ApprovalApproved
+		}
+		if status == "" {
+			return nil
+		}
+		ok, err := settleApproval(tx, t, status, sys)
+		if ok {
+			settled = status
+		}
+		return err
+	})
+	if err != nil {
+		*t = prev
+		return "", fmt.Errorf("record approval decision: %w", err)
+	}
+	if settled != "" {
+		kind := TicketAlertApprovalApproved
+		if settled == ApprovalRejected {
+			kind = TicketAlertApprovalRejected
+		}
+		NotifyTicketAlert(t, append(ticketResponsibles(t), t.CreatedByID), kind)
+	} else {
+		// Another approver may have settled the round meanwhile.
+		database.DB.Model(&models.Ticket{}).Select("approval_status").Where("id = ?", t.ID).Scan(&t.ApprovalStatus)
 	}
 	return t.ApprovalStatus, nil
 }
 
-// settleApproval closes the round, advances an awaiting change, records
-// history and tells the people working the ticket (and its creator).
-func settleApproval(t *models.Ticket, status string, now time.Time) {
-	t.ApprovalStatus = status
+// settleApproval closes the round inside tx and advances an awaiting change.
+// It only acts while the round is still pending (a conditional update), so it
+// returns false when someone else settled it first; the caller notifies after
+// the commit.
+func settleApproval(tx *gorm.DB, t *models.Ticket, status string, sys uint) (bool, error) {
 	updates := map[string]any{"approval_status": status}
+	changeStatus := t.ChangeStatus
 	if t.Type == "change_request" && t.ChangeStatus == "awaiting_approval" {
 		if status == ApprovalApproved {
-			t.ChangeStatus = "approved"
+			changeStatus = "approved"
 		} else {
-			t.ChangeStatus = "draft"
+			changeStatus = "draft"
 		}
-		updates["change_status"] = t.ChangeStatus
+		updates["change_status"] = changeStatus
 	}
-	database.DB.Model(&models.Ticket{}).Where("id = ?", t.ID).Updates(updates)
-	database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: SystemUserID(), EventType: "approval_round_" + status,
-		Detail: "round " + strconv.Itoa(t.ApprovalRound)})
-	kind := TicketAlertApprovalApproved
-	if status == ApprovalRejected {
-		kind = TicketAlertApprovalRejected
+	res := tx.Model(&models.Ticket{}).
+		Where("id = ? AND approval_status = ? AND approval_round = ?", t.ID, ApprovalPending, t.ApprovalRound).
+		Updates(updates)
+	if res.Error != nil || res.RowsAffected == 0 {
+		return false, res.Error
 	}
-	recipients := append(ticketResponsibles(t), t.CreatedByID)
-	NotifyTicketAlert(t, recipients, kind)
+	if err := tx.Create(&models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "approval_round_" + status,
+		Detail: "round " + strconv.Itoa(t.ApprovalRound)}).Error; err != nil {
+		return false, err
+	}
+	t.ApprovalStatus = status
+	t.ChangeStatus = changeStatus
+	return true, nil
 }

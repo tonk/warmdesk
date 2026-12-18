@@ -760,7 +760,8 @@
     "metrics_access_title": "Metrik-Zugriffsprotokoll",
     "metrics_last_access": "Letzter Zugriff",
     "metrics_last_access_result": "Ergebnis",
-    "metrics_never_accessed": "Auf den Metrik-Endpunkt wurde noch nie zugegriffen"
+    "metrics_never_accessed": "Auf den Metrik-Endpunkt wurde noch nie zugegriffen",
+    "user_projects_kept_owner": "Der Benutzer ist der einzige Eigentümer von {n} Projekt(en) und bleibt dort Mitglied. Machen Sie zuerst jemand anderen zum Eigentümer."
   },
   "update": {
     "available": "Eine neue Version von WarmDesk ist verfügbar: v{version}.",

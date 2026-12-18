@@ -2,12 +2,14 @@ package services
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"strconv"
 	"time"
 
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/models"
+	"gorm.io/gorm"
 )
 
 // Ticket status lifecycle:
@@ -68,6 +70,9 @@ type TransitionOptions struct {
 	// CountReopen increments reopen_count when a resolved ticket goes back to
 	// an open status. Off for administrative flips such as un-marking spam.
 	CountReopen bool
+	// Also holds extra columns written in the same update (e.g. is_spam),
+	// also when the status itself does not change.
+	Also map[string]any
 }
 
 // TransitionTicketStatus applies a status change to t in memory and returns
@@ -143,16 +148,34 @@ func TransitionTicketStatus(t *models.Ticket, newStatus string, now time.Time, o
 }
 
 // SaveTicketStatus transitions a ticket's status and persists it, recording a
-// status_changed history entry attributed to userID.
-func SaveTicketStatus(t *models.Ticket, newStatus string, userID uint, opts TransitionOptions) {
+// status_changed history entry attributed to userID. The update and the
+// history entry are one transaction; on error nothing is written and t is
+// left as it was.
+func SaveTicketStatus(t *models.Ticket, newStatus string, userID uint, opts TransitionOptions) error {
 	if t.Status == newStatus {
-		return
+		if len(opts.Also) == 0 {
+			return nil
+		}
+		return database.DB.Model(&models.Ticket{}).Where("id = ?", t.ID).Updates(opts.Also).Error
 	}
 	now := time.Now()
+	prev := *t
 	updates := TransitionTicketStatus(t, newStatus, now, opts)
-	database.DB.Model(&models.Ticket{}).Where("id = ?", t.ID).Updates(updates)
-	database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: userID, EventType: "status_changed", Detail: newStatus})
+	for k, v := range opts.Also {
+		updates[k] = v
+	}
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&models.Ticket{}).Where("id = ?", t.ID).Updates(updates).Error; err != nil {
+			return err
+		}
+		return tx.Create(&models.TicketHistory{TicketID: t.ID, UserID: userID, EventType: "status_changed", Detail: newStatus}).Error
+	})
+	if err != nil {
+		*t = prev
+		return fmt.Errorf("save status of ticket #%d: %w", t.ID, err)
+	}
 	RefreshSlaBreaches(t, now)
+	return nil
 }
 
 // ── Helpdesk settings ──────────────────────────────────────────────────────
@@ -244,13 +267,26 @@ func AutoCloseTickets() {
 		database.DB.Where("status = 'resolved' AND resolved_at IS NOT NULL AND resolved_at <= ?", now.AddDate(0, 0, -days)).Find(&resolved)
 		due = append(due, resolved...)
 	}
+	sys := SystemUserID()
 	for i := range due {
 		if TicketChecklistBlocksClose(due[i].ID) {
 			continue
 		}
+		from := due[i].Status
 		updates := TransitionTicketStatus(&due[i], "closed", now, TransitionOptions{})
-		database.DB.Model(&models.Ticket{}).Where("id = ?", due[i].ID).Updates(updates)
-		database.DB.Create(&models.TicketHistory{TicketID: due[i].ID, UserID: SystemUserID(), EventType: "status_changed", Detail: "closed"})
+		// Close only if the status is still what was read (another instance
+		// or a user may have changed it), and record history in the same
+		// transaction so a ticket is never closed without its entry.
+		err := database.DB.Transaction(func(tx *gorm.DB) error {
+			res := tx.Model(&models.Ticket{}).Where("id = ? AND status = ?", due[i].ID, from).Updates(updates)
+			if res.Error != nil || res.RowsAffected == 0 {
+				return res.Error
+			}
+			return tx.Create(&models.TicketHistory{TicketID: due[i].ID, UserID: sys, EventType: "status_changed", Detail: "closed"}).Error
+		})
+		if err != nil {
+			log.Printf("auto-close ticket #%d: %v", due[i].ID, err)
+		}
 	}
 	// Clear close_at on already-closed tickets that still have it set
 	database.DB.Model(&models.Ticket{}).

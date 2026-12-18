@@ -9,6 +9,7 @@ import (
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/models"
 	appws "github.com/tonk/warmdesk/ws"
+	"gorm.io/gorm"
 )
 
 // Ticket alert kinds, sent as the "kind" of a ticket.alert WebSocket message.
@@ -102,19 +103,32 @@ func slaWarningDue(t *models.Ticket, policy *models.SlaPolicy, cal *WorkCalendar
 	return false
 }
 
-// claimTicketAlert sets column to now only if it is still NULL, so when
+// claimTicketAlertTx sets column to now only if it is still NULL, so when
 // several instances run the scheduler exactly one of them sends the alert.
-func claimTicketAlert(ticketID uint, column string, now time.Time) bool {
-	res := database.DB.Model(&models.Ticket{}).Where("id = ? AND "+column+" IS NULL", ticketID).Update(column, now)
-	return res.Error == nil && res.RowsAffected == 1
+func claimTicketAlertTx(tx *gorm.DB, ticketID uint, column string, now time.Time) (bool, error) {
+	res := tx.Model(&models.Ticket{}).Where("id = ? AND "+column+" IS NULL", ticketID).Update(column, now)
+	return res.RowsAffected == 1, res.Error
 }
 
 func warnTicket(t *models.Ticket, now time.Time) {
-	if !claimTicketAlert(t.ID, "sla_warned_at", now) {
+	sys := SystemUserID()
+	claimed := false
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		ok, err := claimTicketAlertTx(tx, t.ID, "sla_warned_at", now)
+		if err != nil || !ok {
+			return err
+		}
+		claimed = true
+		return tx.Create(&models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "sla_warning"}).Error
+	})
+	if err != nil {
+		log.Printf("sla: warn ticket #%d: %v", t.ID, err)
+		return
+	}
+	if !claimed {
 		return
 	}
 	t.SlaWarnedAt = &now
-	database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: SystemUserID(), EventType: "sla_warning"})
 	NotifyTicketAlert(t, ticketResponsibles(t), TicketAlertSlaWarning)
 }
 
@@ -122,9 +136,6 @@ func warnTicket(t *models.Ticket, now time.Time) {
 // escalation group/user, and — when the policy says so — reassigns the
 // ticket to the escalation group/user (functional/hierarchical escalation).
 func escalateTicket(t *models.Ticket, policy *models.SlaPolicy, now time.Time) {
-	if !claimTicketAlert(t.ID, "sla_escalated_at", now) {
-		return
-	}
 	recipients := ticketResponsibles(t)
 	if policy.EscalationGroupID != nil {
 		recipients = append(recipients, groupMemberIDs(*policy.EscalationGroupID)...)
@@ -133,33 +144,63 @@ func escalateTicket(t *models.Ticket, policy *models.SlaPolicy, now time.Time) {
 		recipients = append(recipients, *policy.EscalationUserID)
 	}
 
+	// Work out the reassignment and its history entries first; everything is
+	// written in one transaction with the claim, so a ticket is never marked
+	// escalated without its reassignment and history (or the other way round).
 	updates := map[string]any{}
-	t.SlaEscalatedAt = &now
+	var history []models.TicketHistory
 	sys := SystemUserID()
+	var newGroup, newUser *uint
 	if policy.EscalationReassign {
 		if g := policy.EscalationGroupID; g != nil && (t.GroupID == nil || *t.GroupID != *g) {
 			updates["group_id"] = *g
-			t.GroupID = g
+			newGroup = g
 			var grp models.UserGroup
 			database.DB.First(&grp, *g)
-			database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "group_changed", Detail: grp.Name})
+			history = append(history, models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "group_changed", Detail: grp.Name})
 		}
 		if u := policy.EscalationUserID; u != nil && (t.AssignedToID == nil || *t.AssignedToID != *u) {
 			updates["assigned_to_id"] = *u
-			t.AssignedToID = u
+			newUser = u
 			var usr models.User
 			database.DB.First(&usr, *u)
 			name := usr.DisplayName
 			if name == "" {
 				name = usr.Username
 			}
-			database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "assignee_changed", Detail: name})
+			history = append(history, models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "assignee_changed", Detail: name})
 		}
 	}
-	if len(updates) > 0 {
-		database.DB.Model(&models.Ticket{}).Where("id = ?", t.ID).Updates(updates)
+	history = append(history, models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "sla_escalated", Detail: policy.Name})
+
+	claimed := false
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		ok, err := claimTicketAlertTx(tx, t.ID, "sla_escalated_at", now)
+		if err != nil || !ok {
+			return err
+		}
+		claimed = true
+		if len(updates) > 0 {
+			if err := tx.Model(&models.Ticket{}).Where("id = ?", t.ID).Updates(updates).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(&history).Error
+	})
+	if err != nil {
+		log.Printf("sla: escalate ticket #%d: %v", t.ID, err)
+		return
 	}
-	database.DB.Create(&models.TicketHistory{TicketID: t.ID, UserID: sys, EventType: "sla_escalated", Detail: policy.Name})
+	if !claimed {
+		return
+	}
+	t.SlaEscalatedAt = &now
+	if newGroup != nil {
+		t.GroupID = newGroup
+	}
+	if newUser != nil {
+		t.AssignedToID = newUser
+	}
 	NotifyTicketAlert(t, recipients, TicketAlertSlaBreach)
 }
 

@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -1014,8 +1015,12 @@ func MarkSpam(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "ticket not found"})
 		return
 	}
-	database.DB.Model(&ticket).Update("is_spam", true)
-	services.SaveTicketStatus(&ticket, "closed", middleware.GetUserID(c), services.TransitionOptions{})
+	if err := services.SaveTicketStatus(&ticket, "closed", middleware.GetUserID(c),
+		services.TransitionOptions{Also: map[string]any{"is_spam": true}}); err != nil {
+		log.Printf("ticket spam: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update ticket"})
+		return
+	}
 	database.DB.First(&ticket, ticket.ID)
 	c.JSON(http.StatusOK, ticket)
 }
@@ -1047,8 +1052,12 @@ func UnmarkSpam(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "ticket not found"})
 		return
 	}
-	database.DB.Model(&ticket).Update("is_spam", false)
-	services.SaveTicketStatus(&ticket, "open", middleware.GetUserID(c), services.TransitionOptions{})
+	if err := services.SaveTicketStatus(&ticket, "open", middleware.GetUserID(c),
+		services.TransitionOptions{Also: map[string]any{"is_spam": false}}); err != nil {
+		log.Printf("ticket spam: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update ticket"})
+		return
+	}
 	database.DB.First(&ticket, ticket.ID)
 	c.JSON(http.StatusOK, ticket)
 }
@@ -1065,8 +1074,12 @@ func MarkInboxSpam(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "ticket not found"})
 		return
 	}
-	database.DB.Model(&ticket).Update("is_spam", true)
-	services.SaveTicketStatus(&ticket, "closed", middleware.GetUserID(c), services.TransitionOptions{})
+	if err := services.SaveTicketStatus(&ticket, "closed", middleware.GetUserID(c),
+		services.TransitionOptions{Also: map[string]any{"is_spam": true}}); err != nil {
+		log.Printf("ticket spam: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update ticket"})
+		return
+	}
 	database.DB.First(&ticket, ticket.ID)
 	c.JSON(http.StatusOK, ticket)
 }
@@ -1083,8 +1096,12 @@ func UnmarkInboxSpam(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "ticket not found"})
 		return
 	}
-	database.DB.Model(&ticket).Update("is_spam", false)
-	services.SaveTicketStatus(&ticket, "open", middleware.GetUserID(c), services.TransitionOptions{})
+	if err := services.SaveTicketStatus(&ticket, "open", middleware.GetUserID(c),
+		services.TransitionOptions{Also: map[string]any{"is_spam": false}}); err != nil {
+		log.Printf("ticket spam: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update ticket"})
+		return
+	}
 	database.DB.First(&ticket, ticket.ID)
 	c.JSON(http.StatusOK, ticket)
 }

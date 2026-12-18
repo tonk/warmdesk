@@ -52,16 +52,23 @@ func resolveLogoBytes(logoURL string) ([]byte, string, bool) {
 		if reportCfg != nil && reportCfg.UploadDir != "" {
 			uploadDir = reportCfg.UploadDir
 		}
-		data, err := os.ReadFile(filepath.Join(uploadDir, strings.TrimPrefix(logoURL, "/uploads/")))
+		// Uploads are flat: only a plain file name, never a path out of the
+		// upload directory ("/uploads/../warmdesk.yaml").
+		name := strings.TrimPrefix(logoURL, "/uploads/")
+		if !isPlainUploadName(name) {
+			return nil, "", false
+		}
+		data, err := os.ReadFile(filepath.Join(uploadDir, name))
 		if err != nil {
 			return nil, "", false
 		}
 		return data, ext, true
 	}
 
-	// Static web asset (e.g. /logo.svg served by the frontend)
+	// Static web asset (e.g. /logo.svg served by the frontend). fs.ValidPath
+	// rejects "..", so the lookup stays inside web_dir / the embedded FS.
 	rel := strings.TrimPrefix(logoURL, "/")
-	if rel == "" {
+	if rel == "" || !fs.ValidPath(rel) {
 		return nil, "", false
 	}
 	// In timetracking mode, substitute the time-tracking logo variants so PDFs
@@ -102,7 +109,7 @@ func resolveLogoBytes(logoURL string) ([]byte, string, bool) {
 	}
 	// Try WebDir on disk first
 	if reportCfg != nil && reportCfg.WebDir != "" {
-		if data, err := os.ReadFile(filepath.Join(reportCfg.WebDir, rel)); err == nil {
+		if data, err := fs.ReadFile(os.DirFS(reportCfg.WebDir), rel); err == nil {
 			return data, ext, true
 		}
 	}

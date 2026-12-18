@@ -75,7 +75,8 @@ port: 8080
 # PORT — HTTP listen port
 
 base_url: "https://desk.example.com"
-# BASE_URL — public URL; link in password-reset mails and Swagger UI host.
+# BASE_URL — public URL; link in password-reset mails, passkey relying party
+# (passkeys only work on this origin and allowed_origins) and Swagger UI host.
 # Without it a reset mail is only sent when the request's Host is in
 # allowed_origins (or localhost).
 
@@ -1314,6 +1315,7 @@ This prevents the same email from being turned into a duplicate ticket on the ne
 The poller only ever reads from the source mailbox — emails in the processed folder are never re-scanned.
 
 If the IMAP server does not support `MOVE` (RFC 6851), the message is marked `\Seen` in place instead.
+WarmDesk records every handled message (by Message-ID, or by its content when it has none), so a message that stays in the source mailbox is never turned into a second ticket or added to its ticket again; later polls only fetch the headers of such messages.
 
 TIP: If a user cannot find a message in their inbox, it was successfully processed and will be in the *Processed* folder.
 

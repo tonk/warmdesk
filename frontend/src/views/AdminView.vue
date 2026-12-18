@@ -3534,7 +3534,11 @@ async function saveEditUser() {
       payload.password = editUser.value._newPassword
     }
     const { data } = await adminApi.updateUser(editUser.value.id, payload)
-    await adminApi.setUserProjects(editUser.value.id, userProjectIds.value)
+    const { data: projects } = await adminApi.setUserProjects(editUser.value.id, userProjectIds.value)
+    // The user stays in projects they are the only owner of.
+    if (projects?.kept_sole_owner?.length) {
+      ui.warning(t('admin.user_projects_kept_owner', { n: projects.kept_sole_owner.length }))
+    }
     const customerRoles = {}
     userCustomerIds.value.forEach(id => { customerRoles[id] = userCustomerAdminIds.value.includes(id) ? 'admin' : 'member' })
     await adminApi.setUserCustomers(editUser.value.id, userCustomerIds.value, customerRoles)

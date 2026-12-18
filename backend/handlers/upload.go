@@ -106,9 +106,16 @@ func isValidAvatarURL(url string) bool {
 		return true
 	}
 	lower := strings.ToLower(url)
-	return strings.HasPrefix(url, "/uploads/") ||
-		strings.HasPrefix(lower, "http://") ||
-		strings.HasPrefix(lower, "https://")
+	if strings.HasPrefix(url, "/uploads/") {
+		return isPlainUploadName(strings.TrimPrefix(url, "/uploads/"))
+	}
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
+}
+
+// isPlainUploadName reports whether name is a single file name in the flat
+// upload directory: no separators, no "..", not hidden.
+func isPlainUploadName(name string) bool {
+	return name != "" && name == filepath.Base(name) && !strings.HasPrefix(name, ".") && !strings.Contains(name, `\`)
 }
 
 // deleteOldUpload removes the file behind a previous /uploads/... URL when it's

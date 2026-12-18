@@ -760,7 +760,8 @@
     "metrics_access_title": "Registro de acceso a métricas",
     "metrics_last_access": "Último acceso",
     "metrics_last_access_result": "Resultado",
-    "metrics_never_accessed": "El endpoint de métricas nunca se ha consultado"
+    "metrics_never_accessed": "El endpoint de métricas nunca se ha consultado",
+    "user_projects_kept_owner": "El usuario es el único propietario de {n} proyecto(s) y sigue siendo miembro. Haz propietario a otra persona primero."
   },
   "update": {
     "available": "Hay una nueva versión de WarmDesk disponible: v{version}.",

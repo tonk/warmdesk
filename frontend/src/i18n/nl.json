@@ -760,7 +760,8 @@
     "metrics_access_title": "Metrics-toegangslog",
     "metrics_last_access": "Laatste toegang",
     "metrics_last_access_result": "Resultaat",
-    "metrics_never_accessed": "Metrics-eindpunt is nog nooit benaderd"
+    "metrics_never_accessed": "Metrics-eindpunt is nog nooit benaderd",
+    "user_projects_kept_owner": "De gebruiker is de enige eigenaar van {n} project(en) en blijft daar lid. Maak eerst iemand anders eigenaar."
   },
   "update": {
     "available": "Er is een nieuwe versie van WarmDesk beschikbaar: v{version}.",

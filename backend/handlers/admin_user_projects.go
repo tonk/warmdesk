@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/tonk/warmdesk/database"
 	"github.com/tonk/warmdesk/models"
+	"gorm.io/gorm"
 )
 
 // AdminGetUserProjects returns the project IDs the user is currently a member of.
@@ -29,7 +30,9 @@ func AdminGetUserProjects(c *gin.Context) {
 
 // AdminSetUserProjects syncs a user's project memberships to exactly the given list.
 // Existing memberships not in the list are removed; missing ones are added as "member".
-// Memberships where the user is the sole owner are left untouched to avoid orphaned projects.
+// A membership where the user is the project's only owner is kept, so no
+// project is left without an owner; those project IDs come back in
+// kept_sole_owner. project_ids is the resulting membership list.
 func AdminSetUserProjects(c *gin.Context) {
 	userID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -45,39 +48,64 @@ func AdminSetUserProjects(c *gin.Context) {
 		return
 	}
 
-	// Desired set
 	desired := make(map[uint]bool, len(req.ProjectIDs))
 	for _, id := range req.ProjectIDs {
 		desired[id] = true
 	}
 
-	// Current memberships
-	var current []models.ProjectMember
-	database.DB.Where("user_id = ?", userID).Find(&current)
-
-	currentSet := make(map[uint]bool, len(current))
-	for _, m := range current {
-		currentSet[m.ProjectID] = true
-	}
-
-	// Remove memberships no longer desired
-	for _, m := range current {
-		if !desired[m.ProjectID] {
-			database.DB.Where("project_id = ? AND user_id = ?", m.ProjectID, userID).
-				Delete(&models.ProjectMember{})
+	kept := []uint{}
+	err = database.DB.Transaction(func(tx *gorm.DB) error {
+		var current []models.ProjectMember
+		if err := tx.Where("user_id = ?", userID).Find(&current).Error; err != nil {
+			return err
 		}
-	}
-
-	// Add new memberships
-	for _, pid := range req.ProjectIDs {
-		if !currentSet[pid] {
-			database.DB.Create(&models.ProjectMember{
-				ProjectID: pid,
-				UserID:    uint(userID),
-				Role:      "member",
-			})
+		currentSet := make(map[uint]bool, len(current))
+		for _, m := range current {
+			currentSet[m.ProjectID] = true
 		}
+
+		for _, m := range current {
+			if desired[m.ProjectID] {
+				continue
+			}
+			if m.Role == "owner" {
+				var owners int64
+				if err := tx.Model(&models.ProjectMember{}).
+					Where("project_id = ? AND role = ?", m.ProjectID, "owner").
+					Count(&owners).Error; err != nil {
+					return err
+				}
+				if owners <= 1 {
+					kept = append(kept, m.ProjectID)
+					continue
+				}
+			}
+			if err := tx.Where("project_id = ? AND user_id = ?", m.ProjectID, userID).
+				Delete(&models.ProjectMember{}).Error; err != nil {
+				return err
+			}
+		}
+
+		for _, pid := range req.ProjectIDs {
+			if currentSet[pid] {
+				continue
+			}
+			if err := tx.Create(&models.ProjectMember{ProjectID: pid, UserID: uint(userID), Role: "member"}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update project memberships"})
+		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"project_ids": req.ProjectIDs})
+	var members []models.ProjectMember
+	database.DB.Where("user_id = ?", userID).Find(&members)
+	ids := make([]uint, len(members))
+	for i, m := range members {
+		ids[i] = m.ProjectID
+	}
+	c.JSON(http.StatusOK, gin.H{"project_ids": ids, "kept_sole_owner": kept})
 }

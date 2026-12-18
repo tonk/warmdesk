@@ -265,6 +265,10 @@ POST /api/v1/gitlab-webhook/:token    # GitLab push, MR, issue events
 POST /api/v1/gitea-webhook/:token     # Gitea / Forgejo push, PR, issue events
 ----
 
+Creating a git webhook in *Project Settings → Webhooks* shows two values once: the token for the URL and a *secret*.
+Enter the secret in the webhook settings of your git host (GitHub/Gitea *Secret*, GitLab *Secret token*): requests without a valid signature are refused.
+Payloads larger than 5 MB are refused with `413`.
+
 == Response format
 
 All success responses return JSON.

@@ -556,6 +556,15 @@ curl -s -X POST https://warmdesk.example.com/api/v1/webhooks/TOKEN \
 
 Payloads larger than 5 MB are refused with `413`.
 
+Every Git webhook has two values, both shown once when it is created or
+regenerated: the **token** in the URL, which identifies the webhook, and a
+separate **secret** that the Git platform uses to sign each request. Knowing
+the URL is therefore not enough to post events. Git webhooks created before
+v0.57.0 have no secret and keep accepting unsigned requests (a signature, if
+sent, is checked against the URL token as before); **Regenerate** gives such
+a webhook a secret, after which the new values must be entered on the Git
+platform.
+
 Git platform webhooks do two things simultaneously:
 
 1. **Post a formatted chat message** to the project chat whenever a push,
@@ -579,7 +588,9 @@ POST /api/v1/gitea-webhook/{token}
    **Settings → Webhooks → Add Webhook → Gitea** and set:
    - Target URL: `https://warmdesk.example.com/api/v1/gitea-webhook/{token}`
    - Content type: `application/json`
-   - Secret: leave empty (the token in the URL is sufficient)
+   - Secret: the **secret** shown when the webhook was created (required —
+     requests without a valid `X-Gitea-Signature`/`X-Forgejo-Signature` are
+     refused)
    - Trigger: select all events, or at minimum: *Push*, *Issues*,
      *Pull Request*, *Issue Comment*, *Pull Request Review Comment*,
      *Create*, *Delete*, *Release*
@@ -622,9 +633,8 @@ POST /api/v1/github-webhook/{token}
    **Settings → Webhooks → Add webhook** and set:
    - Payload URL: `https://warmdesk.example.com/api/v1/github-webhook/{token}`
    - Content type: `application/json`
-   - Secret: leave empty. If a signature header is present WarmDesk verifies it
-     against the webhook's own URL token — setting a different secret in
-     GitHub will make every delivery fail signature verification.
+   - Secret: the **secret** shown when the webhook was created (required —
+     requests without a valid `X-Hub-Signature-256` are refused)
    - Events: choose **Let me select individual events** and enable at minimum:
      - Pushes
      - Pull requests
@@ -666,8 +676,8 @@ POST /api/v1/gitlab-webhook/{token}
 1. Create a webhook of type **GitLab** in Project Settings.
 2. In your GitLab repository, go to **Settings → Webhooks** and set:
    - URL: `https://warmdesk.example.com/api/v1/gitlab-webhook/{token}`
-   - Secret token: leave empty, or set it to the WarmDesk webhook token for
-     extra validation (GitLab sends it in `X-Gitlab-Token`)
+   - Secret token: the **secret** shown when the webhook was created
+     (required; GitLab sends it in `X-Gitlab-Token`)
    - Trigger: enable at minimum **Push events**, **Merge request events**, and
      **Issues events**
 

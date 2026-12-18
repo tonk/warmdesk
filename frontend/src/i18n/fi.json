@@ -760,7 +760,8 @@
     "metrics_access_title": "Mittaritietojen käyttöloki",
     "metrics_last_access": "Viimeisin käyttö",
     "metrics_last_access_result": "Tulos",
-    "metrics_never_accessed": "Mittaritietojen päätepistettä ei ole koskaan käytetty"
+    "metrics_never_accessed": "Mittaritietojen päätepistettä ei ole koskaan käytetty",
+    "user_projects_kept_owner": "Käyttäjä on {n} projektin ainoa omistaja ja pysyy niissä jäsenenä. Tee ensin joku muu omistajaksi."
   },
   "report": {
     "title": "Aikaraportti",

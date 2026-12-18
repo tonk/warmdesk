@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -437,7 +438,9 @@ func onTicketMessage(ticket *models.Ticket, userID uint, role string, isPrivate 
 		database.DB.Model(&models.Ticket{}).Where("id = ?", ticket.ID).Update("first_response_at", now)
 	}
 	if role == "customer" && (ticket.Status == "pending" || services.IsResolvedStatus(ticket.Status)) {
-		services.SaveTicketStatus(ticket, "open", userID, services.TransitionOptions{CountReopen: true})
+		if err := services.SaveTicketStatus(ticket, "open", userID, services.TransitionOptions{CountReopen: true}); err != nil {
+			log.Printf("reopen on customer reply: %v", err)
+		}
 	}
 	services.RefreshSlaBreaches(ticket, now)
 }

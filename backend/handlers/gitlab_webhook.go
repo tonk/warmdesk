@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -247,11 +246,8 @@ func IncomingGitLabWebhook(c *gin.Context) {
 		return
 	}
 
-	// GitLab sends the secret in X-Gitlab-Token header as a plain string.
-	gitlabToken := c.GetHeader("X-Gitlab-Token")
-	// The secret is the webhook's URL token (docs/api.md); hook.Token is the
-	// legacy plaintext column and is empty for every hashed hook.
-	if gitlabToken != "" && subtle.ConstantTimeCompare([]byte(gitlabToken), []byte(token)) != 1 {
+	// GitLab sends the secret in the X-Gitlab-Token header as a plain string.
+	if !gitlabTokenOK(hook, token, c.GetHeader("X-Gitlab-Token")) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 		return
 	}

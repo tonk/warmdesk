@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"strconv"
@@ -88,7 +89,9 @@ type OAuth2Config struct {
 // falls back to the CONFIG_FILE env var and then to "warmdesk.yaml".
 func Load(configPath string) *Config {
 	cfg := defaults()
-	loadFile(cfg, configPath)
+	if err := loadFile(cfg, configPath); err != nil {
+		log.Fatalf("config: %v", err)
+	}
 	applyEnv(cfg)
 	return cfg
 }
@@ -111,7 +114,7 @@ func defaults() *Config {
 	}
 }
 
-func loadFile(cfg *Config, flagPath string) {
+func loadFile(cfg *Config, flagPath string) error {
 	// Priority: CLI flag > CONFIG_FILE env var > default filename
 	path := flagPath
 	if path == "" {
@@ -129,16 +132,18 @@ func loadFile(cfg *Config, flagPath string) {
 	if err != nil {
 		// Config file is optional; absence is not an error unless explicitly specified.
 		if flagPath != "" {
-			log.Fatalf("config: cannot read file %q: %v", path, err)
+			return fmt.Errorf("cannot read file %q: %w", path, err)
 		}
-		return
+		return nil
 	}
 
+	// A broken file must stop the server: silently falling back to the
+	// defaults would drop TLS, trusted_proxies, the database settings, etc.
 	if err := yaml.Unmarshal(data, cfg); err != nil {
-		log.Printf("warning: could not parse config file %s: %v", path, err)
-	} else {
-		log.Printf("loaded config from %s", path)
+		return fmt.Errorf("cannot parse %s: %w", path, err)
 	}
+	log.Printf("loaded config from %s", path)
+	return nil
 }
 
 // applyEnv overrides config values with environment variables when set.

@@ -760,7 +760,8 @@
     "metrics_access_title": "Aðgangsskrá mælinga",
     "metrics_last_access": "Síðasti aðgangur",
     "metrics_last_access_result": "Niðurstaða",
-    "metrics_never_accessed": "Aldrei hefur verið farið í mælingaendapunktinn"
+    "metrics_never_accessed": "Aldrei hefur verið farið í mælingaendapunktinn",
+    "user_projects_kept_owner": "Notandinn er eini eigandi {n} verkefna og verður áfram meðlimur þar. Gerðu fyrst einhvern annan að eiganda."
   },
   "report": {
     "title": "Tímaskýrsla",
