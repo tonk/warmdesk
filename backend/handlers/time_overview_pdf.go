@@ -100,6 +100,75 @@ func startOverviewPDF(pc overviewPDFContext, title string) (*gofpdf.Fpdf, float6
 	return pdf, drawGridDocHeader(pdf, pc.ff, pc.logo, pc.company, pc.employee, title)
 }
 
+// overviewCard is one figure in a row of summary cards.
+type overviewCard struct {
+	label, value string
+	color        rgb
+}
+
+// drawOverviewCards draws a row of equal-width summary cards at y (small
+// muted label above a bold value) and returns the Y below the row.
+func drawOverviewCards(pdf *gofpdf.Fpdf, ff string, y float64, cards []overviewCard) float64 {
+	const gap = 2.0
+	cardW := (gBodyW - gap*float64(len(cards)-1)) / float64(len(cards))
+	const cardH = 14.0
+	for i, cd := range cards {
+		x := gMargin + float64(i)*(cardW+gap)
+		setFill(pdf, gClrHdrFill)
+		setDraw(pdf, rgb{220, 225, 235})
+		pdf.SetLineWidth(0.2)
+		pdf.RoundedRect(x, y, cardW, cardH, 1.5, "1234", "FD")
+		pdf.SetXY(x+2, y+1.5)
+		pdf.SetFont(ff, "", 7)
+		setTxt(pdf, gClrMuted)
+		pdf.CellFormat(cardW-4, 4, truncStr(cd.label, 34), "", 2, "L", false, 0, "")
+		pdf.SetX(x + 2)
+		pdf.SetFont(ff, "B", 12)
+		setTxt(pdf, cd.color)
+		pdf.CellFormat(cardW-4, 7, cd.value, "", 0, "L", false, 0, "")
+	}
+	return y + cardH + 3
+}
+
+// drawOdometerSection draws the odometer readings and the business/private
+// split of the Travel overview (the cards at the top of the Travel tab):
+// readings on 1 January and 31 December, the distance driven in total, the
+// business part and the private rest. Missing readings show "–"; a negative
+// private figure is red and followed by the same warning as on screen.
+func drawOdometerSection(pdf *gofpdf.Fpdf, pc overviewPDFContext, o TravelOverview, y float64) float64 {
+	lb, ff := pc.lb, pc.ff
+	opt := func(v *float64) string {
+		if v == nil {
+			return "–"
+		}
+		return fmtDistance(*v)
+	}
+	privColor := gClrText
+	if o.PrivateKm != nil && *o.PrivateKm < 0 {
+		privColor = gClrDanger
+	}
+
+	pdf.SetXY(gMargin, y)
+	pdf.SetFont(ff, "B", 10)
+	setTxt(pdf, gClrText)
+	pdf.CellFormat(gBodyW, 6, lb.OdometerTitle, "", 1, "L", false, 0, "")
+	y = drawOverviewCards(pdf, ff, pdf.GetY(), []overviewCard{
+		{lb.OdometerStart, opt(o.OdometerStart), gClrText},
+		{lb.OdometerEnd, opt(o.OdometerEnd), gClrText},
+		{lb.OdometerTotal, opt(o.TotalKm), gClrText},
+		{lb.OdometerBusiness, fmtDistance(o.BusinessKm), gClrText},
+		{lb.OdometerPrivate, opt(o.PrivateKm), privColor},
+	})
+	if o.PrivateKm != nil && *o.PrivateKm < 0 {
+		pdf.SetXY(gMargin, y-1)
+		pdf.SetFont(ff, "", 8.5)
+		setTxt(pdf, gClrDanger)
+		pdf.MultiCell(gBodyW, 4.5, lb.OdometerNegative, "", "L", false)
+		y = pdf.GetY() + 1
+	}
+	return y
+}
+
 // drawOverviewTableHeader draws a table header row at y and returns the Y
 // below it. Labels wrap between words and all cells are as tall as the
 // tallest one; a label whose longest word does not fit gets a smaller font
@@ -174,8 +243,12 @@ func overviewDistanceUnit(param, pref string) string {
 func (l overviewPDFLabels) forUnit(unit string) overviewPDFLabels {
 	if unit == "mi" {
 		l.Kilometres = l.Miles
+		l.OdometerTitle = l.OdometerTitleMi
+		l.OdometerNegative = l.OdometerNegativeMi
 	}
-	l.DistanceKm = strings.ReplaceAll(l.DistanceKm, "{unit}", unit)
+	for _, f := range []*string{&l.DistanceKm, &l.OdometerTotal, &l.OdometerBusiness, &l.OdometerPrivate} {
+		*f = strings.ReplaceAll(*f, "{unit}", unit)
+	}
 	return l
 }
 
@@ -269,11 +342,7 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext) (bytes.Buffer, 
 	pdf, y := startOverviewPDF(pc, fmt.Sprintf("%s — %s %d", lb.Title, lb.Norm, o.Year))
 
 	// ── Year cards ───────────────────────────────────────────────────────────
-	type card struct {
-		label, value string
-		color        rgb
-	}
-	cards := []card{
+	cards := []overviewCard{
 		{lb.NormTime, fmtHM(o.Total.NormMinutes), gClrText},
 		{lb.Booked, fmtHM(o.Total.BookedMinutes), gClrText},
 		{lb.Diff, fmtHMSigned(o.Total.DiffMinutes), diffColor(o.Total.DiffMinutes)},
@@ -283,25 +352,7 @@ func buildNormOverviewPDF(o NormOverview, pc overviewPDFContext) (bytes.Buffer, 
 		{lb.Planned, fmtHM(o.PlannedMinutes), gClrText},
 		{lb.Days, strconv.Itoa(o.TotalDays), gClrText},
 	}
-	const gap = 2.0
-	cardW := (gBodyW - gap*float64(len(cards)-1)) / float64(len(cards))
-	const cardH = 14.0
-	for i, cd := range cards {
-		x := gMargin + float64(i)*(cardW+gap)
-		setFill(pdf, gClrHdrFill)
-		setDraw(pdf, rgb{220, 225, 235})
-		pdf.SetLineWidth(0.2)
-		pdf.RoundedRect(x, y, cardW, cardH, 1.5, "1234", "FD")
-		pdf.SetXY(x+2, y+1.5)
-		pdf.SetFont(ff, "", 7)
-		setTxt(pdf, gClrMuted)
-		pdf.CellFormat(cardW-4, 4, truncStr(cd.label, 34), "", 2, "L", false, 0, "")
-		pdf.SetX(x + 2)
-		pdf.SetFont(ff, "B", 12)
-		setTxt(pdf, cd.color)
-		pdf.CellFormat(cardW-4, 7, cd.value, "", 0, "L", false, 0, "")
-	}
-	y += cardH + 3
+	y = drawOverviewCards(pdf, ff, y, cards)
 
 	// ── Norm basis line ──────────────────────────────────────────────────────
 	vacDays := 0.0
@@ -462,6 +513,8 @@ func buildTravelOverviewPDF(o TravelOverview, pc overviewPDFContext) (bytes.Buff
 		return []string{strconv.Itoa(a.Entries), strconv.Itoa(days), fmtHM(a.TotalMinutes),
 			fmtHM(a.OwnMinutes), fmtHM(a.DeclarableMinutes), fmtDistance(a.Distance)}
 	}
+
+	y = drawOdometerSection(pdf, pc, o, y)
 
 	if o.WithoutDistance > 0 {
 		pdf.SetXY(gMargin, y)
