@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.63.0 — 2026-12-18
+
+### Added
+- **Net difference** — the *Overview → Norm* tab of Time Tracking shows the net booked time minus the norm next to the difference: as a card, as a column in the month table and in the month-per-day view, and in the Norm PDF (year table and month pages). API: `net_diff_minutes` per month, per day and for the total of `GET /time-entries/overview/norm`.
+- **Booked and net figures in the Travel overview** — the *Travel* tab and the Travel PDF show the year's travel time next to all booked time, the net booked time and the net difference as cards, and the net booked time and net difference per month in the month table and per day in the month view and on the PDF month pages. The figures are the same as on the Norm tab; the day totals add up the days shown. API: `GET /time-entries/overview/travel` returns them in `net`, every month and every `per_day` row (`norm_minutes`, `booked_minutes`, `net_booked_minutes`, `net_diff_minutes`).
+
 ## v0.62.0 — 2026-12-18
 
 ### Added

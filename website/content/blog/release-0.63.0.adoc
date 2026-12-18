@@ -1,0 +1,39 @@
+---
+title: "v0.63.0: the net difference, also in the Travel overview"
+date: "2026-12-18"
+author: "Ton Kersten"
+description: "The Norm overview shows the net booked time against the norm, and the Travel overview and PDF show the booked and net figures next to the travel time."
+draft: false
+---
+:doctype: article
+:icons!:
+
+v0.61.0 introduced the net booked time: the booked time minus the non-declarable travel time. This release compares it with the norm, and brings both figures to the Travel overview.
+
+== Added
+
+=== Net difference
+
+The *net difference* is the net booked time minus the norm.
+On *Time Tracking → Overview → Norm* it sits next to the ordinary difference, in green or red:
+
+* as a card above the table;
+* as a column in the month table;
+* as a column in the month-per-day view.
+
+The Norm PDF has the same card and columns, also on the month pages.
+
+=== Booked and net figures in the Travel overview
+
+The *Travel* tab and the Travel PDF now show a row of cards with the year's travel time (total, own and declarable) next to all booked time, the net booked time and the net difference.
+The month table has two extra columns with the net booked time and net difference of each month.
+In the month-per-day view and on the PDF month pages, every travel day shows them too; the totals there add up the days shown, while the month table has the whole month.
+
+These are the same figures as on the Norm tab, so both overviews always agree.
+
+For scripts: `GET /api/v1/time-entries/overview/norm` returns `net_diff_minutes`, and `GET /api/v1/time-entries/overview/travel` returns `norm_minutes`, `booked_minutes`, `net_booked_minutes` and `net_diff_minutes` in `net`, every month and every `per_day` row.
+
+== Upgrade
+
+Nothing to migrate or configure.
+A desktop app on this version that talks to an older server computes the net difference on the Norm tab itself, and leaves the new cards and columns out of the Travel tab.
