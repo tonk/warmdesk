@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#1b1d1c"/>
+  <rect x="0" y="624" width="1280" height="16" fill="#1D9E75"/>
+  <image x="390" y="70" width="500" height="239" xlink:href="../../frontend/public/warmdesk-full-logo-dark.svg" href="../../frontend/public/warmdesk-full-logo-dark.svg"/>
+  <text x="640" y="410" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="44" font-weight="bold" fill="#F1EFE8">Self-hosted project management</text>
+  <text x="640" y="470" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#9FE1CB">Kanban &amp; Scrum boards · team chat &amp; calls · helpdesk · time tracking</text>
+  <text x="640" y="560" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="26" fill="#B4B2A9">github.com/tonk/warmdesk</text>
+</svg>
