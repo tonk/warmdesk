@@ -1046,3 +1046,4 @@ Create an application that has all these features and requirements
 - Show an error instead of nothing when a call fails to start
 - Allow the http(s) origin of livekit_url in the Content-Security-Policy so LiveKit can report why a connection failed
 - Add a troubleshooting table for call connections to the admin guide
+- Colour the day column of a public holiday in the time-tracking calendar and show its name in the day header

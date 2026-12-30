@@ -1,0 +1,31 @@
+---
+title: "v0.66.0: holidays you can see in the calendar"
+date: "2026-12-30"
+author: "Ton Kersten"
+description: "Public holidays now colour their whole day column in the time-tracking calendar and show their name in the day header."
+draft: false
+---
+:doctype: article
+:icons!:
+
+The *Add Holidays* button in time tracking adds a country's public holidays for a year.
+In the weekly grid they were easy to spot, but in the calendar view you could easily think nothing had happened.
+This release fixes that.
+
+== Added
+
+=== Public holidays stand out in the calendar view
+
+A public holiday has no start or end time, so the calendar could not place it in the hour grid.
+It only appeared as a small label in the *Unscheduled* strip above it.
+
+Now the whole day column is coloured, and the name of the holiday is shown in the day header, for example _Koningsdag_.
+Screen readers read the name together with the date.
+The label in the *Unscheduled* strip is still there: use it to open or delete the holiday.
+
+If you worked on a holiday and marked that entry as a holiday, the header says _Holiday_ instead of describing your work.
+
+== Upgrade
+
+Nothing to migrate or configure.
+Holidays you added earlier are shown the new way at once.

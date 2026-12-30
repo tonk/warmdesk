@@ -367,6 +367,7 @@ The clipboard survives switching weeks, so you can copy Monday of one week into 
 
 Click the 📅 button next to *Edit macros* to switch the Log Time tab between the weekly grid and a drag-and-drop calendar (choose which one opens by default in Settings).
 Entries with a start and end time appear as coloured blocks; entries without times are listed in an *Unscheduled* strip.
+A public holiday colours the whole day column and shows its name in the day header.
 Blocks are coloured by customer by default, or by project via the *Calendar block color* setting.
 
 * *Click* an empty slot to create a one-hour entry, or *click and drag* to create one for the exact range.

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.66.0 — 2026-12-30
+
+### Added
+- **Public holidays stand out in the time-tracking calendar** — a public holiday now colours its whole day column and shows its name in the day header, for example *Koningsdag*; screen readers read it with the date. Holidays have no start or end time, so the calendar view only showed them as a small label in the *Unscheduled* strip, which made it look as if *Add Holidays* had done nothing. The label is still there, to open or delete the holiday.
+
 ## v0.65.1 — 2026-12-18
 
 ### Fixed
