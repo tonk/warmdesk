@@ -1234,6 +1234,7 @@ Click the 📅 button in the top bar (next to *Edit macros*) to switch the Log T
 Switch back to the grid at any time with the same button; your choice for new sessions can be set as a default in <<user-settings,User Settings>>.
 
 Each logged entry with a start and end time appears as a coloured block positioned by time of day; entries with no start/end time are listed in a small *Unscheduled* strip above the grid instead of being hidden.
+A public holiday (see *Add holidays*) colours the whole day column and shows its name in the day header.
 Blocks are coloured by customer by default, or by project if you switch the *Calendar block color* setting in <<user-settings,User Settings>> — see <<customers,Customers>> for setting a customer's colour, or Project Settings for a project's colour.
 
 [cols="1,3", options="header"]

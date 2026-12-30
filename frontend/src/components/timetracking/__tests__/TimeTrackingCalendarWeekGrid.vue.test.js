@@ -44,3 +44,36 @@ describe('TimeTrackingCalendarWeekGrid overnight layout', () => {
     expect(days['2026-09-26']).toEqual([{ id: 3, segment: 'continuation', top: 0, height: 120 }])
   })
 })
+
+describe('TimeTrackingCalendarWeekGrid holidays', () => {
+  function mountGrid(entries) {
+    setActivePinia(createPinia())
+    return shallowMount(TimeTrackingCalendarWeekGrid, {
+      props: {
+        weekDays, entries, pxPerHour: 60,
+        customerName: () => '', projectName: () => '', entryColor: () => '#888888',
+      },
+      global: { plugins: [i18n], stubs: { TimeTrackingCalendarDay: true } },
+    })
+  }
+
+  it('names the holiday in its day header and marks only that column', () => {
+    const w = mountGrid([
+      { id: 1, date: '2026-09-22T00:00:00Z', minutes: 0, is_holiday: true, description: 'Koningsdag' },
+      { id: 2, date: '2026-09-23T00:00:00Z', minutes: 60, is_holiday: false, description: 'Work' },
+    ])
+    const headers = w.findAll('.cal-day-header')
+    expect(headers[1].find('.cal-day-holiday-name').text()).toBe('Koningsdag')
+    expect(headers[1].attributes('aria-label')).toContain('Koningsdag')
+    expect(w.findAll('.cal-day-holiday-name')).toHaveLength(1)
+    expect(w.findAllComponents(TimeTrackingCalendarDay).map(d => d.props('isHoliday')))
+      .toEqual([false, true, false, false, false, false, false])
+  })
+
+  it('uses the generic label for a worked entry flagged as holiday', () => {
+    const w = mountGrid([
+      { id: 3, date: '2026-09-22T00:00:00Z', minutes: 120, customer_id: 4, is_holiday: true, description: 'Upgrade server' },
+    ])
+    expect(w.find('.cal-day-holiday-name').text()).toBe(en.timeTracking.is_holiday)
+  })
+})

@@ -2,7 +2,7 @@
   <div
     ref="dayEl"
     class="cal-day"
-    :class="{ 'cal-day-today': isToday }"
+    :class="{ 'cal-day-today': isToday, 'cal-day-holiday': isHoliday }"
     :style="{ '--hour-height': pxPerHour + 'px' }"
     @pointerdown="onSlotPointerDown"
     @contextmenu.prevent="onSlotContextMenu"
@@ -44,6 +44,7 @@ const CLICK_THRESHOLD_PX = 4
 
 const props = defineProps({
   dateISO: { type: String, required: true },
+  isHoliday: { type: Boolean, default: false },
   isToday: { type: Boolean, default: false },
   entries: { type: Array, default: () => [] }, // [{ entry, top, height, customerName, projectName }]
   pxPerHour: { type: Number, required: true },
@@ -168,6 +169,7 @@ defineExpose({ getRect: () => dayEl.value?.getBoundingClientRect() })
 }
 
 .cal-day-today { background-color: rgba(99, 102, 241, 0.05); }
+.cal-day-holiday { background-color: color-mix(in srgb, var(--color-warning) 14%, transparent); }
 
 .cal-drag-selection {
   position: absolute;

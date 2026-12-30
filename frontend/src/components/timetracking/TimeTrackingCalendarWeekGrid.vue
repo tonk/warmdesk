@@ -7,15 +7,16 @@
         :key="d.iso"
         type="button"
         class="cal-day-header"
-        :class="{ 'cal-day-header-today': d.isToday, 'cal-day-header-selected': daySelected(d.iso) }"
+        :class="{ 'cal-day-header-today': d.isToday, 'cal-day-header-selected': daySelected(d.iso), 'cal-day-header-holiday': !!holidayByDay[d.iso] }"
         :disabled="readOnly"
         :aria-pressed="readOnly ? undefined : daySelected(d.iso)"
-        :aria-label="$t('timeTracking.calendar_select_day_label', { day: `${d.abbr} ${d.mmdd}` })"
+        :aria-label="$t('timeTracking.calendar_select_day_label', { day: dayLabel(d) })"
         @click="$emit('day-select', { date: d.iso, additive: $event.ctrlKey || $event.metaKey || $event.shiftKey })"
         @contextmenu.prevent="$emit('day-contextmenu', { x: $event.clientX, y: $event.clientY, date: d.iso })"
       >
         <span class="cal-day-abbr">{{ d.abbr }}</span>
         <span class="cal-day-date">{{ d.mmdd }}</span>
+        <span v-if="holidayByDay[d.iso]" class="cal-day-holiday-name" :title="holidayByDay[d.iso]">{{ holidayByDay[d.iso] }}</span>
       </button>
     </div>
 
@@ -50,6 +51,7 @@
           :ref="(el) => setColumnRef(i, el)"
           :date-i-s-o="d.iso"
           :is-today="d.isToday"
+          :is-holiday="!!holidayByDay[d.iso]"
           :entries="scheduledByDay[d.iso] || []"
           :px-per-hour="pxPerHour"
           :day-index="i"
@@ -72,12 +74,14 @@
 
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import TimeTrackingCalendarDay from './TimeTrackingCalendarDay.vue'
 import { topOffsetPx, heightPx, PX_PER_HOUR, MIN_BLOCK_HEIGHT_PX, GRID_TOP_INSET_PX } from '@/utils/calendarLayout'
 import { parseWallClock, addDaysISO } from '@/utils/shiftTimeEntries'
 import { useDateFormat } from '@/composables/useDateFormat'
 
 const { formatTime } = useDateFormat()
+const { t } = useI18n()
 
 const props = defineProps({
   weekDays: { type: Array, required: true }, // [{ iso, mmdd, abbr, isToday }]
@@ -131,6 +135,25 @@ const entriesByDay = computed(() => {
   }
   return map
 })
+
+// Holiday name per day. Only a pure marker (no time, no customer/project) is
+// named after the holiday; a worked entry flagged as holiday describes the work.
+const holidayByDay = computed(() => {
+  const result = {}
+  for (const [iso, list] of Object.entries(entriesByDay.value)) {
+    const holidays = list.filter((e) => e.is_holiday)
+    if (!holidays.length) continue
+    const marker = holidays.find((e) => !e.minutes && !e.customer_id && !e.project_id && e.description)
+    result[iso] = marker?.description || t('timeTracking.is_holiday')
+  }
+  return result
+})
+
+function dayLabel(d) {
+  const day = `${d.abbr} ${d.mmdd}`
+  const holiday = holidayByDay.value[d.iso]
+  return holiday ? `${day} (${holiday})` : day
+}
 
 const scheduledByDay = computed(() => {
   const result = {}
@@ -251,6 +274,18 @@ onMounted(async () => {
 .cal-day-header-selected { box-shadow: inset 0 -3px 0 var(--color-primary); }
 
 .cal-day-header-today { color: var(--color-primary); font-weight: 600; }
+.cal-day-header-holiday, .cal-day-header-holiday:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-warning) 22%, transparent);
+}
+.cal-day-holiday-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.cal-day-header-holiday .cal-day-date { color: var(--color-text); }
 .cal-day-abbr { display: block; text-transform: uppercase; }
 .cal-day-date { display: block; color: var(--color-text-muted); }
 
