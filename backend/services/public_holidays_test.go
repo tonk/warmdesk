@@ -26,3 +26,17 @@ func TestPublicHolidays(t *testing.T) {
 	_, ok = PublicHolidays("xx", 2027)
 	assert.False(t, ok)
 }
+
+func TestPublicHolidaysDutchLiberationDay(t *testing.T) {
+	for year, want := range map[int]bool{2020: true, 2025: true, 2026: false, 2029: false, 2030: true} {
+		holidays, ok := PublicHolidays("nl", year)
+		require.True(t, ok)
+		found := false
+		for _, h := range holidays {
+			if h.Name == "Bevrijdingsdag" {
+				found = true
+			}
+		}
+		assert.Equal(t, want, found, "Liberation Day in %d", year)
+	}
+}

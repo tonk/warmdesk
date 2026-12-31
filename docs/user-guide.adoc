@@ -1041,7 +1041,7 @@ Click a cell to enter the number of hours worked that day.
 The row total, day totals, and grand total update automatically.
 
 Use the week picker (left/right arrows or the week label) to navigate between weeks.
-An *Add holidays* dropdown in the navigation bar lets you insert public holidays for a country as 0-minute entries.
+An *Add holidays* dropdown in the navigation bar lets you insert public holidays for a country as 0-minute entries. For the Netherlands, 5 May (_Bevrijdingsdag_) is only included once every five years (2025, 2030, …).
 
 ==== Exporting the sheet
 

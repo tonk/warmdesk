@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Dutch Liberation Day every year** — 5 May (*Bevrijdingsdag*) is now only added as a Dutch public holiday once every five years (2025, 2030, …). Holidays that were already added for other years are not removed.
+
 ## v0.66.0 — 2026-12-30
 
 ### Added

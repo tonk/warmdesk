@@ -57,7 +57,7 @@ func TestSeedOverviewYear(t *testing.T) {
 			holidayDates[e.Date.Format("2006-01-02")] = true
 		}
 	}
-	require.Equal(t, 22, res.Holidays) // 11 Dutch holidays, this and last year
+	require.Equal(t, 21, res.Holidays) // 11 Dutch holidays last year (with 5 May), 10 this year
 	require.True(t, holidayDates["2026-04-27"], "Koningsdag is a holiday entry")
 
 	cutoff := now.AddDate(0, 0, -21)

@@ -84,19 +84,23 @@ func nlHolidays(year int, easter time.Time) []PublicHoliday {
 	if kingsDay.Weekday() == time.Sunday {
 		kingsDay = hd(year, time.April, 26)
 	}
-	return []PublicHoliday{
+	holidays := []PublicHoliday{
 		{hd(year, time.January, 1), "Nieuwjaarsdag"},
 		{easterOffset(easter, -2), "Goede Vrijdag"},
 		{easter, "Eerste Paasdag"},
 		{easterOffset(easter, 1), "Tweede Paasdag"},
 		{kingsDay, "Koningsdag"},
-		{hd(year, time.May, 5), "Bevrijdingsdag"},
 		{easterOffset(easter, 39), "Hemelvaartsdag"},
 		{easterOffset(easter, 49), "Eerste Pinksterdag"},
 		{easterOffset(easter, 50), "Tweede Pinksterdag"},
 		{hd(year, time.December, 25), "Eerste Kerstdag"},
 		{hd(year, time.December, 26), "Tweede Kerstdag"},
 	}
+	// Liberation Day is only a day off once every five years (2025, 2030, …).
+	if year%5 == 0 {
+		holidays = append(holidays, PublicHoliday{hd(year, time.May, 5), "Bevrijdingsdag"})
+	}
+	return holidays
 }
 
 func deHolidays(year int, easter time.Time) []PublicHoliday {
