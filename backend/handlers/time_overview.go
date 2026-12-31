@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"regexp"
@@ -99,6 +100,8 @@ type normSettings struct {
 	CarryOverHours float64
 	OdometerStart  *float64
 	OdometerEnd    *float64
+	// OdometerChanges are the year's car changes, ordered by date.
+	OdometerChanges []models.OdometerChange
 	// BusinessKmAll: every entry's distance is business km (default: travel projects only).
 	BusinessKmAll bool
 	HasRow        bool
@@ -137,6 +140,7 @@ func loadNormSettings(userID uint, year int) normSettings {
 				cfg.CarryOverHours = *r.CarryOverHours
 			}
 			cfg.OdometerStart, cfg.OdometerEnd = r.OdometerStart, r.OdometerEnd
+			cfg.OdometerChanges = r.OdometerChanges
 		}
 		if !gotHours && r.HoursPerWeek != nil {
 			cfg.HoursPerWeek, gotHours = *r.HoursPerWeek, true
@@ -612,7 +616,12 @@ type TravelOverview struct {
 	OdometerStart *float64 `json:"odometer_start"`
 	OdometerEnd   *float64 `json:"odometer_end"`
 	TotalKm       *float64 `json:"total_km"`
-	BusinessKm    float64  `json:"business_km"`
+	// OdometerChanges are the car changes of the year and OdometerCars the
+	// resulting readings per car (empty without changes). TotalKm is the sum
+	// of the cars' distances.
+	OdometerChanges []models.OdometerChange `json:"odometer_changes"`
+	OdometerCars    []odometerCar           `json:"odometer_cars"`
+	BusinessKm      float64                 `json:"business_km"`
 	// BusinessKmAllEntries echoes the setting that decides what business km counts.
 	BusinessKmAllEntries bool     `json:"business_km_all_entries"`
 	PrivateKm            *float64 `json:"private_km"`
@@ -745,8 +754,13 @@ func buildTravelOverview(sc *overviewScope) TravelOverview {
 			}
 		}
 	}
-	if sc.Cfg.OdometerStart != nil && sc.Cfg.OdometerEnd != nil {
-		total := *sc.Cfg.OdometerEnd - *sc.Cfg.OdometerStart
+	cars := odometerCars(sc.Year, sc.Cfg.OdometerStart, sc.Cfg.OdometerEnd, sc.Cfg.OdometerChanges)
+	out.OdometerChanges = append([]models.OdometerChange{}, sc.Cfg.OdometerChanges...)
+	out.OdometerCars = []odometerCar{}
+	if len(sc.Cfg.OdometerChanges) > 0 {
+		out.OdometerCars = cars
+	}
+	if total, ok := odometerTotal(cars); ok {
 		private := total - out.BusinessKm
 		out.TotalKm, out.PrivateKm = &total, &private
 	}
@@ -1096,6 +1110,71 @@ func GetOverviewChecks(c *gin.Context) {
 	c.JSON(http.StatusOK, buildChecks(sc))
 }
 
+// ── Odometer ──────────────────────────────────────────────────────────────
+
+const maxOdometerChanges = 20
+
+// odometerCar is one car's part of a year: the period, its first and last
+// reading and the distance between them (nil while a reading is missing).
+type odometerCar struct {
+	From  string   `json:"from"`
+	To    string   `json:"to"`
+	Start *float64 `json:"start"`
+	End   *float64 `json:"end"`
+	Km    *float64 `json:"km"`
+}
+
+// odometerCars splits a year's readings into one entry per car. changes must
+// be ordered by date.
+func odometerCars(year int, start, end *float64, changes []models.OdometerChange) []odometerCar {
+	cars := []odometerCar{{From: fmt.Sprintf("%04d-01-01", year), Start: start}}
+	for _, ch := range changes {
+		cars[len(cars)-1].To, cars[len(cars)-1].End = ch.Date, ch.OldEnd
+		cars = append(cars, odometerCar{From: ch.Date, Start: ch.NewStart})
+	}
+	cars[len(cars)-1].To, cars[len(cars)-1].End = fmt.Sprintf("%04d-12-31", year), end
+	for i := range cars {
+		if cars[i].Start != nil && cars[i].End != nil {
+			km := *cars[i].End - *cars[i].Start
+			cars[i].Km = &km
+		}
+	}
+	return cars
+}
+
+// odometerTotal adds up the cars' distances; ok is false while any reading
+// is missing.
+func odometerTotal(cars []odometerCar) (total float64, ok bool) {
+	for _, c := range cars {
+		if c.Km == nil {
+			return 0, false
+		}
+		total += *c.Km
+	}
+	return total, true
+}
+
+// validOdometerChanges checks the dates (within the year) and readings of a
+// year's car changes and sorts them by date.
+func validOdometerChanges(year int, changes []models.OdometerChange) bool {
+	if len(changes) > maxOdometerChanges {
+		return false
+	}
+	for _, ch := range changes {
+		d, err := time.Parse("2006-01-02", ch.Date)
+		if err != nil || d.Year() != year {
+			return false
+		}
+		for _, v := range []*float64{ch.OldEnd, ch.NewStart} {
+			if v != nil && (*v < 0 || *v > 100000000) {
+				return false
+			}
+		}
+	}
+	sort.SliceStable(changes, func(i, j int) bool { return changes[i].Date < changes[j].Date })
+	return true
+}
+
 // ── Settings ──────────────────────────────────────────────────────────────
 
 // OverviewSettings is the shape of GET/PUT .../overview/settings.
@@ -1160,14 +1239,16 @@ func UpdateOverviewSettings(c *gin.Context) {
 	globalRole := middleware.GetGlobalRole(c)
 
 	var req struct {
-		Year           int               `json:"year"`
-		HoursPerWeek   *float64          `json:"hours_per_week"`
-		VacationHours  *float64          `json:"vacation_hours"`
-		CarryOverHours *float64          `json:"carry_over_hours"`
-		OdometerStart  *float64          `json:"odometer_start"`
-		OdometerEnd    *float64          `json:"odometer_end"`
-		BusinessKmAll  *bool             `json:"business_km_all_entries"`
-		Categories     map[string][]uint `json:"categories"`
+		Year           int      `json:"year"`
+		HoursPerWeek   *float64 `json:"hours_per_week"`
+		VacationHours  *float64 `json:"vacation_hours"`
+		CarryOverHours *float64 `json:"carry_over_hours"`
+		OdometerStart  *float64 `json:"odometer_start"`
+		OdometerEnd    *float64 `json:"odometer_end"`
+		BusinessKmAll  *bool    `json:"business_km_all_entries"`
+
+		OdometerChanges []models.OdometerChange `json:"odometer_changes"`
+		Categories      map[string][]uint       `json:"categories"`
 	}
 	body, err := c.GetRawData()
 	if err != nil || json.Unmarshal(body, &req) != nil {
@@ -1199,6 +1280,10 @@ func UpdateOverviewSettings(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid odometer"})
 			return
 		}
+	}
+	if !validOdometerChanges(req.Year, req.OdometerChanges) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid odometer_changes"})
+		return
 	}
 	target := userID
 	if s := c.Query("user_id"); s != "" && globalRole == "admin" {
@@ -1244,6 +1329,16 @@ func UpdateOverviewSettings(c *gin.Context) {
 	}
 	if has("odometer_end") {
 		row.OdometerEnd = req.OdometerEnd
+	}
+	if has("odometer_changes") {
+		row.OdometerChanges = req.OdometerChanges
+		// No car can end below the reading it started with.
+		for _, car := range odometerCars(row.Year, row.OdometerStart, row.OdometerEnd, row.OdometerChanges) {
+			if len(row.OdometerChanges) > 0 && car.Km != nil && *car.Km < 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid odometer_changes"})
+				return
+			}
+		}
 	}
 	if err != nil {
 		err = database.DB.Create(&row).Error

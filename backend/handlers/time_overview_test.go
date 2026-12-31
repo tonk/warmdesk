@@ -358,6 +358,39 @@ func TestOverviewTravel(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, f.put(t, `{"year":2026,"odometer_start":-1}`, &s))
 }
 
+func TestOverviewTravelCarChanges(t *testing.T) {
+	f := setupOverview(t)
+	var s OverviewSettings
+	var o TravelOverview
+
+	// Two changes, sent out of order: the total is the sum per car.
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"odometer_start":10000,"odometer_end":900,"odometer_changes":[
+		{"date":"2026-09-01","old_end":5200,"new_start":100},
+		{"date":"2026-03-01","old_end":12000,"new_start":5000}]}`, &s))
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2026", &o))
+	require.Len(t, o.OdometerCars, 3)
+	require.Equal(t, "2026-03-01", o.OdometerCars[0].To)
+	require.Equal(t, 200.0, *o.OdometerCars[1].Km)
+	require.Equal(t, 3000.0, *o.TotalKm) // 2000 + 200 + 800
+
+	// A missing reading leaves the total unknown.
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"odometer_changes":[{"date":"2026-03-01","old_end":12000,"new_start":null}]}`, &s))
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2026", &o))
+	require.Nil(t, o.TotalKm)
+
+	for _, bad := range []string{
+		`{"date":"2025-03-01"}`, `{"date":""}`,
+		`{"date":"2026-03-01","old_end":-1}`,
+		`{"date":"2026-03-01","old_end":9000}`, // below the start reading
+	} {
+		require.Equal(t, http.StatusBadRequest, f.put(t, `{"year":2026,"odometer_changes":[`+bad+`]}`, &s), bad)
+	}
+
+	require.Equal(t, http.StatusOK, f.put(t, `{"year":2026,"odometer_changes":[]}`, &s))
+	require.Equal(t, http.StatusOK, f.get(t, GetOverviewTravel, "?year=2026", &o))
+	require.Empty(t, o.OdometerCars)
+}
+
 // The checks flag overlaps, mismatching times, travel without distance,
 // entries without a contract (when the customer has one), over/under-norm
 // days, weekend entries and past norm days without any booking.

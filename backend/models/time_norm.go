@@ -25,11 +25,22 @@ type TimeNormYear struct {
 	// BusinessKmAllEntries: count the distance of every entry as business km
 	// instead of only the entries of travel projects. Inherited from the
 	// nearest earlier year like HoursPerWeek.
-	BusinessKmAllEntries *bool     `json:"business_km_all_entries"`
-	OdometerStart        *float64  `json:"odometer_start"`
-	OdometerEnd          *float64  `json:"odometer_end"`
-	CreatedAt            time.Time `json:"created_at"`
-	UpdatedAt            time.Time `json:"updated_at"`
+	BusinessKmAllEntries *bool    `json:"business_km_all_entries"`
+	OdometerStart        *float64 `json:"odometer_start"`
+	OdometerEnd          *float64 `json:"odometer_end"`
+	// OdometerChanges are the car changes during the year, ordered by date.
+	// OdometerStart then belongs to the first car and OdometerEnd to the last.
+	OdometerChanges []OdometerChange `gorm:"serializer:json" json:"odometer_changes"`
+	CreatedAt       time.Time        `json:"created_at"`
+	UpdatedAt       time.Time        `json:"updated_at"`
+}
+
+// OdometerChange is a switch to another car: the last reading of the old car
+// and the first reading of the new one (km). A nil reading is not entered yet.
+type OdometerChange struct {
+	Date     string   `json:"date"` // YYYY-MM-DD
+	OldEnd   *float64 `json:"old_end"`
+	NewStart *float64 `json:"new_start"`
 }
 
 // TimeCategoryProject maps a project to the overview category it counts as for

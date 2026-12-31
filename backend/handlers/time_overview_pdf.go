@@ -168,7 +168,59 @@ func drawOdometerSection(pdf *gofpdf.Fpdf, pc overviewPDFContext, o TravelOvervi
 		pdf.MultiCell(gBodyW, 4.5, lb.OdometerNegative, "", "L", false)
 		y = pdf.GetY() + 1
 	}
+	if len(o.OdometerCars) > 0 {
+		y = drawOdometerCars(pdf, pc, o.OdometerCars, y)
+	}
 	return y
+}
+
+// drawOdometerCars draws the table with the readings per car of a year with
+// car changes, continuing on a new page when needed.
+func drawOdometerCars(pdf *gofpdf.Fpdf, pc overviewPDFContext, cars []odometerCar, y float64) float64 {
+	lb, ff := pc.lb, pc.ff
+	heads := []string{lb.OdometerFrom, lb.OdometerTo, lb.OdometerCarStart, lb.OdometerCarEnd, lb.OdometerDriven}
+	widths := []float64{35, 35, 35, 35, 35}
+	date := func(s string) string {
+		t, err := time.Parse("2006-01-02", s)
+		if err != nil {
+			return s
+		}
+		return t.Format(pc.dateLayout)
+	}
+	opt := func(v *float64) string {
+		if v == nil {
+			return "–"
+		}
+		return fmtDistance(*v)
+	}
+	_, pageH := pdf.GetPageSize()
+	_, _, _, bottom := pdf.GetMargins()
+	header := func(y float64) float64 {
+		pdf.SetXY(gMargin, y)
+		pdf.SetFont(ff, "B", 10)
+		setTxt(pdf, gClrText)
+		pdf.CellFormat(gBodyW, 6, lb.OdometerCars, "", 1, "L", false, 0, "")
+		return drawOverviewTableHeader(pdf, ff, pdf.GetY(), heads, widths, 2)
+	}
+	y = header(y)
+	for _, c := range cars {
+		if y+6 > pageH-bottom-8 {
+			pdf.AddPage()
+			y = header(pdf.GetY())
+		}
+		pdf.SetXY(gMargin, y)
+		pdf.SetFont(ff, "", 8)
+		setTxt(pdf, gClrText)
+		for i, v := range []string{date(c.From), date(c.To), opt(c.Start), opt(c.End), opt(c.Km)} {
+			align := "R"
+			if i < 2 {
+				align = "L"
+			}
+			pdf.CellFormat(widths[i], 5.5, v, "B", 0, align, false, 0, "")
+		}
+		y += 5.5
+	}
+	return y + 3
 }
 
 // drawOverviewTableHeader draws a table header row at y and returns the Y
@@ -255,7 +307,7 @@ func (l overviewPDFLabels) forUnit(unit string) overviewPDFLabels {
 		l.OdometerTitle = l.OdometerTitleMi
 		l.OdometerNegative = l.OdometerNegativeMi
 	}
-	for _, f := range []*string{&l.DistanceKm, &l.OdometerTotal, &l.OdometerBusiness, &l.OdometerPrivate} {
+	for _, f := range []*string{&l.DistanceKm, &l.OdometerTotal, &l.OdometerBusiness, &l.OdometerPrivate, &l.OdometerDriven} {
 		*f = strings.ReplaceAll(*f, "{unit}", unit)
 	}
 	return l

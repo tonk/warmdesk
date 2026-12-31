@@ -98,3 +98,26 @@ describe('TravelPanel month per day', () => {
     w.unmount()
   })
 })
+
+describe('TravelPanel car changes', () => {
+  const change = { date: '2026-05-01', old_end: 12000, new_start: 50 }
+  const mountIt = (changes) => mount(TravelPanel, {
+    props: { data: { ...data(), odometer_start: 10000, odometer_end: 900, odometer_changes: changes } },
+    global: { plugins: [i18n] },
+  })
+
+  it('saves the changes with the year readings', async () => {
+    const w = mountIt([change])
+    await w.get('.odo-form').trigger('submit')
+    expect(w.emitted('save-odometer')[0][0].odometer_changes).toEqual([change])
+  })
+
+  it('refuses a change without a date or with a lower end reading', async () => {
+    for (const bad of [{ ...change, date: '' }, { ...change, old_end: 9000 }]) {
+      const w = mountIt([bad])
+      await w.get('.odo-form').trigger('submit')
+      expect(w.emitted('save-odometer')).toBeUndefined()
+      expect(w.find('[role="alert"]').exists()).toBe(true)
+    }
+  })
+})

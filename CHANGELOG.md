@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **Car changes in the Travel overview** — when you switch cars during the year, *Add car change* takes the date, the end reading of the old car and the start reading of the new one, for any number of changes. The distance driven is the sum of all cars, and a table (also in the PDF) shows it per car.
+
 ### Fixed
 - **Dutch Liberation Day every year** — 5 May (*Bevrijdingsdag*) is now only added as a Dutch public holiday once every five years (2025, 2030, …). Holidays that were already added for other years are not removed.
 
