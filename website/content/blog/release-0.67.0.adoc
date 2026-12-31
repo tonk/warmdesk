@@ -1,0 +1,34 @@
+---
+title: "v0.67.0: changing cars during the year"
+date: "2026-12-31"
+author: "Ton Kersten"
+description: "The Travel overview now handles a change of car during the year, and Dutch Liberation Day is only a holiday once every five years."
+draft: false
+---
+:doctype: article
+:icons!:
+
+The Travel overview works out your private kilometres from the odometer readings.
+Until now it assumed you drove the same car all year.
+
+== Added
+
+=== Car changes in the Travel overview
+
+Press *Add car change* and enter the date, the end reading of the old car and the start reading of the new one.
+You can do this for every change of car in the year.
+
+The distance driven is the sum of all cars, and a table shows the period, readings and distance per car.
+The table is also in the Travel PDF.
+The total is only shown when every reading is filled in.
+
+== Fixed
+
+=== Dutch Liberation Day every year
+
+5 May is now only added as a public holiday once every five years: 2025, 2030 and so on.
+
+== Upgrade
+
+The database is updated automatically when the server starts.
+Holidays you added earlier are not removed: delete a 5 May holiday for another year yourself, both in time tracking and in the helpdesk business calendars.

@@ -773,6 +773,10 @@ inherited. A column that is NULL means "not set for this year".
 |`hours_per_week` |DOUBLE |nullable |Contractual working week; the norm per day is this divided by 5
 |`vacation_hours` |DOUBLE |nullable |Vacation entitlement for the year, in hours
 |`carry_over_hours` |DOUBLE |nullable |Vacation left over from previous years, in hours
+|`business_km_all_entries` |BOOLEAN |nullable |Count the distance of every entry as business kilometres
+|`odometer_start` |DOUBLE |nullable |Odometer reading on 1 January
+|`odometer_end` |DOUBLE |nullable |Odometer reading on 31 December
+|`odometer_changes` |TEXT |nullable |JSON list of car changes: `date`, `old_end`, `new_start`
 |`created_at` |TIMESTAMP | |
 |`updated_at` |TIMESTAMP | |
 |===

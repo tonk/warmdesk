@@ -1047,3 +1047,5 @@ Create an application that has all these features and requirements
 - Allow the http(s) origin of livekit_url in the Content-Security-Policy so LiveKit can report why a connection failed
 - Add a troubleshooting table for call connections to the admin guide
 - Colour the day column of a public holiday in the time-tracking calendar and show its name in the day header
+- Add Dutch Liberation Day (5 May) as a public holiday only once every five years
+- Record car changes in the Travel overview (end reading of the old car, start reading of the new one) and show the distance per car, also in the PDF

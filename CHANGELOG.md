@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.67.0 — 2026-12-31
 
 ### Added
 - **Car changes in the Travel overview** — when you switch cars during the year, *Add car change* takes the date, the end reading of the old car and the start reading of the new one, for any number of changes. The distance driven is the sum of all cars, and a table (also in the PDF) shows it per car.

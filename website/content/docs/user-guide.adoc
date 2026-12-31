@@ -338,7 +338,7 @@ The *Time Tracking* page (`/time-tracking`) has these tabs:
 
 * *Log Time* — the weekly grid or the calendar view
 * *Report* — your personal time report with PDF/XLSX export
-* *Overview* — a whole year at a glance: hours against the norm, consistency checks, travel and kilometres, and the vacation balance
+* *Overview* — a whole year at a glance: hours against the norm, consistency checks, travel and kilometres (including a change of car during the year, with the readings of the old and the new one), and the vacation balance
 * *Board* — time logged on project cards (for users with report access)
 * *Invoices* — invoices across your customers (when invoicing is available to you)
 
